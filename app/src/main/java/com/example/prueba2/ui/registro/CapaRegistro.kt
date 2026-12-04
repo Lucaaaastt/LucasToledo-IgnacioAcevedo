@@ -46,7 +46,7 @@ class CapaRegistro: ComponentActivity() {
 
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
-            val api = remember { UsuariosApi() }
+            val api = remember { UsuariosApi(context = context.applicationContext) }
             var isPasswordVisible by remember { mutableStateOf(false) }
 
             var nombre by remember { mutableStateOf("") }

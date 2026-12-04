@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
 import com.example.prueba2.data.catalogo.EspacioReserva
 import com.example.prueba2.data.catalogo.TipoEspacio
+import android.content.Context
 import com.example.prueba2.data.local.AppDatabase
 import com.example.prueba2.data.local.EspacioCatalogoLocal
 import com.example.prueba2.data.remote.CatalogoEspaciosApi
@@ -14,6 +15,9 @@ internal class CatalogoEspaciosRepository(
     private val database: AppDatabase,
     private val obtenerRemoto: suspend () -> List<EspacioCatalogoLocal>? = CatalogoEspaciosApi()::obtener
 ) {
+    constructor(database: AppDatabase, context: Context) :
+        this(database, CatalogoEspaciosApi(context = context.applicationContext)::obtener)
+
     fun cargar(): Flow<Map<TipoEspacio, List<EspacioReserva>>> = flow {
         val dao = database.catalogoEspaciosDao()
         val cache = try {

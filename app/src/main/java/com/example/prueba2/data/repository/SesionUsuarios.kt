@@ -2,6 +2,7 @@ package com.example.prueba2.data.repository
 
 import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
+import android.content.Context
 import com.example.prueba2.data.local.AppDatabase
 import com.example.prueba2.data.local.Usuario
 import com.example.prueba2.data.remote.ErrorUsuarios
@@ -11,6 +12,9 @@ internal class SesionUsuarios(
     private val database: AppDatabase,
     private val api: UsuariosApi = UsuariosApi()
 ) {
+    constructor(database: AppDatabase, context: Context) :
+        this(database, UsuariosApi(context = context.applicationContext))
+
     suspend fun login(correo: String, password: String): Usuario {
         val correoLimpio = correo.trim()
         val usuarios = database.usuarioDao()

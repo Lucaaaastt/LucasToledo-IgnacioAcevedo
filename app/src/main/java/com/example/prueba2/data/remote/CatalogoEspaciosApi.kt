@@ -3,6 +3,7 @@ package com.example.prueba2.data.remote
 import com.example.prueba2.BuildConfig
 import com.example.prueba2.data.catalogo.TipoEspacio
 import com.example.prueba2.data.local.EspacioCatalogoLocal
+import android.content.Context
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -12,9 +13,11 @@ import org.json.JSONArray
 import org.json.JSONException
 
 internal class CatalogoEspaciosApi(
-    private val baseUrl: String = BuildConfig.ESPACIOS_API_URL
+    private val baseUrl: String = BuildConfig.ESPACIOS_API_URL,
+    private val context: Context? = null
 ) {
     suspend fun obtener(): List<EspacioCatalogoLocal>? = withContext(Dispatchers.IO) {
+        if (context != null && !context.tieneConexionPara(baseUrl)) return@withContext null
         if (baseUrl.isBlank()) return@withContext null
         try {
             val conexion = URI("$baseUrl/api/espacios").toURL().openConnection() as HttpURLConnection

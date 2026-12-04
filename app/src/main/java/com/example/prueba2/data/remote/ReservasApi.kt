@@ -6,6 +6,7 @@ import com.example.prueba2.data.local.EstadoReserva
 import com.example.prueba2.data.local.Reserva
 import com.example.prueba2.data.local.ReservaConSolicitante
 import com.example.prueba2.data.local.Usuario
+import android.content.Context
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.HttpURLConnection
@@ -24,7 +25,10 @@ internal class ErrorReservaRemota(
     val servicioInaccesible: Boolean = false
 ) : Exception(mensaje)
 
-internal class ReservasApi(private val baseUrl: String = BuildConfig.ESPACIOS_API_URL) {
+internal class ReservasApi(
+    private val baseUrl: String = BuildConfig.ESPACIOS_API_URL,
+    private val context: Context? = null
+) {
     suspend fun crear(usuario: Usuario, reserva: Reserva): Long {
         val datos = JSONObject().put("espacioId", reserva.espacioId)
             .put("fecha", reserva.fecha.toString())
@@ -74,6 +78,9 @@ internal class ReservasApi(private val baseUrl: String = BuildConfig.ESPACIOS_AP
     private suspend fun enviar(
         usuario: Usuario, metodo: String, ruta: String, esperado: Int, datos: JSONObject? = null
     ): String = withContext(Dispatchers.IO) {
+        if (context != null && !context.tieneConexionPara(baseUrl)) {
+            throw ErrorReservaRemota(mensaje = "Sin conexión a internet.", servicioInaccesible = true)
+        }
         if (baseUrl.isBlank()) throw ErrorReservaRemota(mensaje = "Configura el servicio de reservas.")
         try {
             val conexion = URI("$baseUrl/api/reservas$ruta").toURL().openConnection() as HttpURLConnection

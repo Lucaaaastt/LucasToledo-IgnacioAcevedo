@@ -62,8 +62,8 @@ class NuevaReserva : ComponentActivity() {
             return
         }
         val database = AppDatabase.getDatabase(applicationContext)
-        val repository = ReservasCompartidas(database)
-        val catalogo = CatalogoEspaciosRepository(database)
+        val repository = ReservasCompartidas(database, applicationContext)
+        val catalogo = CatalogoEspaciosRepository(database, applicationContext)
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
