@@ -1,5 +1,6 @@
 package com.example.prueba2.data.repository
 
+import android.content.Context
 import com.example.prueba2.data.local.AppDatabase
 import com.example.prueba2.data.local.EnvioPendiente
 import com.example.prueba2.data.local.EstadoReserva
@@ -26,6 +27,9 @@ internal class ReservasCompartidas(
     private val database: AppDatabase,
     private val api: ReservasApi = ReservasApi()
 ) {
+    constructor(database: AppDatabase, context: Context) :
+        this(database, ReservasApi(context = context.applicationContext))
+
     private val room = ReservaRepository(database)
     private val dao = database.respaldoDao()
     private val respaldo = RespaldoRemoto(database, TIPO_RESERVAS)

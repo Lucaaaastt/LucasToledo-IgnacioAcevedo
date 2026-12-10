@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
 fun LoginPantalla() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sesion = remember { SesionUsuarios(AppDatabase.getDatabase(context)) }
+    val sesion = remember { SesionUsuarios(AppDatabase.getDatabase(context), context) }
 
     var isPasswordVisible by remember { mutableStateOf(false) }
     var correo by remember { mutableStateOf("") }

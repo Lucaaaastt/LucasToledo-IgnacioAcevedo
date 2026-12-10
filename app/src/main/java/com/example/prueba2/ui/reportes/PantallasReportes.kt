@@ -173,7 +173,7 @@ fun VistaReportesUsuario(
     }
 
     val catalogo by remember {
-        CatalogoEspaciosRepository(AppDatabase.getDatabase(context)).cargar()
+        CatalogoEspaciosRepository(AppDatabase.getDatabase(context), context).cargar()
     }.collectAsState(initial = TipoEspacio.entries.associateWith(::espaciosDelTipo))
     val listaEspacios = catalogo[tipoSeleccionado].orEmpty()
 

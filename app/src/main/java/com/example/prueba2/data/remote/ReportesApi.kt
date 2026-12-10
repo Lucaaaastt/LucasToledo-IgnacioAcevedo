@@ -90,6 +90,9 @@ internal class ReportesApi(
 
     private suspend fun enviar(usuario: Usuario, metodo: String, ruta: String, esperado: Int, datos: JSONObject? = null): String =
         withContext(Dispatchers.IO) {
+            if (!context.tieneConexionPara(baseUrl)) {
+                throw ErrorReporteRemoto("Sin conexión a internet.", servicioInaccesible = true)
+            }
             if (baseUrl.isBlank()) throw ErrorReporteRemoto("Configura el servicio de espacios y reportes.")
             try {
                 val conexion = URI("$baseUrl/api/reportes$ruta").toURL().openConnection() as HttpURLConnection

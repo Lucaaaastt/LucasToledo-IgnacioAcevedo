@@ -67,7 +67,7 @@ class MisReservas : ComponentActivity() {
             finish()
             return
         }
-        val repository = ReservasCompartidas(AppDatabase.getDatabase(applicationContext))
+        val repository = ReservasCompartidas(AppDatabase.getDatabase(applicationContext), applicationContext)
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {

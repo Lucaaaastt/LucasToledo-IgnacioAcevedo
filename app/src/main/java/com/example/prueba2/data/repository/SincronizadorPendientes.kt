@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 internal fun ComponentActivity.sincronizarPendientes(usuarioId: Int) {
     if (usuarioId <= 0) return
     val database = AppDatabase.getDatabase(applicationContext)
-    val reservas = ReservasCompartidas(database)
+    val reservas = ReservasCompartidas(database, applicationContext)
     val reportes = ReporteRepository(database, applicationContext)
     lifecycleScope.launch {
         repeatOnLifecycle(Lifecycle.State.STARTED) {
