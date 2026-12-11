@@ -8,13 +8,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +36,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.prueba2.data.remote.ErrorUsuarios
 import com.example.prueba2.data.remote.UsuariosApi
@@ -71,15 +80,18 @@ class CapaRegistroAdm: ComponentActivity() {
             val errorPassword = intentoGuardar && !passwordEsValida
             val errorCodigo = (intentoGuardar && !codigoEsValido) || codigoRechazado
 
+            val VerdePetroleo = Color(0xFF1F6E78)
+
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text("Registro Administracion") },
+                        title = {},
                         navigationIcon = {
                             IconButton(onClick = { finish() }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Volver atrás"
+                                    contentDescription = "Volver atrás",
+                                    tint = VerdePetroleo
                                 )
                             }
                         }
@@ -92,11 +104,38 @@ class CapaRegistroAdm: ComponentActivity() {
                         .padding(horizontal = 32.dp, vertical = 16.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "REGISTRO ADMINISTRACIÓN",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = VerdePetroleo,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 24.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     TextField(
                         enabled = !guardando,
                         value = nombre,
                         onValueChange = { nombre = it },
-                        label = { Text("Ingrese Nombre") },
+                        label = {
+                            Text(
+                                text = "Ingrese Nombre",
+                                color = if (errorNombre) MaterialTheme.colorScheme.error else VerdePetroleo
+                            )
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFE6F2F3),
+                            unfocusedContainerColor = Color(0xFFF2F8F8),
+                            focusedIndicatorColor = VerdePetroleo,
+                            unfocusedIndicatorColor = VerdePetroleo.copy(alpha = 0.55f),
+                            cursorColor = VerdePetroleo
+                        ),
                         singleLine = true,
                         isError = errorNombre,
                         supportingText = {
@@ -106,14 +145,29 @@ class CapaRegistroAdm: ComponentActivity() {
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     TextField(
                         enabled = !guardando,
                         value = correo,
                         onValueChange = { correo = it },
-                        label = { Text("Ingrese Correo") },
+                        label = {
+                            Text(
+                                text = "Ingrese Correo",
+                                color = if (errorCorreo) MaterialTheme.colorScheme.error else VerdePetroleo
+                            )
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFE6F2F3),
+                            unfocusedContainerColor = Color(0xFFF2F8F8),
+                            focusedIndicatorColor = VerdePetroleo,
+                            unfocusedIndicatorColor = VerdePetroleo.copy(alpha = 0.55f),
+                            cursorColor = VerdePetroleo
+                        ),
                         singleLine = true,
                         isError = errorCorreo,
                         supportingText = {
@@ -125,14 +179,29 @@ class CapaRegistroAdm: ComponentActivity() {
                                 }
                                 Text(text = mensajeCorreo, color = MaterialTheme.colorScheme.error)
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     TextField(
                         enabled = !guardando,
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Contraseña") },
+                        label = {
+                            Text(
+                                text = "Contraseña",
+                                color = if (errorPassword) MaterialTheme.colorScheme.error else VerdePetroleo
+                            )
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFE6F2F3),
+                            unfocusedContainerColor = Color(0xFFF2F8F8),
+                            focusedIndicatorColor = VerdePetroleo,
+                            unfocusedIndicatorColor = VerdePetroleo.copy(alpha = 0.55f),
+                            cursorColor = VerdePetroleo
+                        ),
                         singleLine = true,
                         visualTransformation = if (isPasswordVisible){
                             VisualTransformation.None
@@ -152,16 +221,24 @@ class CapaRegistroAdm: ComponentActivity() {
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)){
                         Checkbox(
                             checked = isPasswordVisible,
-                            onCheckedChange = { isPasswordVisible = it }
+                            onCheckedChange = { isPasswordVisible = it },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = VerdePetroleo,
+                                uncheckedColor = VerdePetroleo.copy(alpha = 0.7f),
+                                checkmarkColor = Color.White
+                            )
                         )
                         Text(text = "Mostrar Contraseña")
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     TextField(
                         enabled = !guardando,
@@ -170,7 +247,19 @@ class CapaRegistroAdm: ComponentActivity() {
                             codigoSeguridad = it
                             codigoRechazado = false
                         },
-                        label = { Text("Codigo Seguridad") },
+                        label = {
+                            Text(
+                                text = "Codigo Seguridad",
+                                color = if (errorCodigo) MaterialTheme.colorScheme.error else VerdePetroleo
+                            )
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFE6F2F3),
+                            unfocusedContainerColor = Color(0xFFF2F8F8),
+                            focusedIndicatorColor = VerdePetroleo,
+                            unfocusedIndicatorColor = VerdePetroleo.copy(alpha = 0.55f),
+                            cursorColor = VerdePetroleo
+                        ),
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = errorCodigo,
@@ -181,12 +270,16 @@ class CapaRegistroAdm: ComponentActivity() {
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
 
-                    errorRegistro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Column(Modifier.padding(horizontal = 90.dp)) {
-                        Button(onClick = {
+                    errorRegistro?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = {
                             if (guardando) return@Button
                             errorRegistro = null
                             intentoGuardar = true
@@ -213,12 +306,24 @@ class CapaRegistroAdm: ComponentActivity() {
                                     }
                                 }
                             } else {
-                                Toast.makeText(context, "COMPLETE LOS CAMPOS", Toast.LENGTH_SHORT)
-                                    .show()
+                                Toast.makeText(context, "COMPLETE LOS CAMPOS", Toast.LENGTH_SHORT).show()
                             }
-                        }, enabled = !guardando) {
-                            Text(if (guardando) "Guardando…" else if (errorRegistro != null) "Reintentar" else "Ingresar")
-                        }
+                        },
+                        enabled = !guardando,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VerdePetroleo,
+                            contentColor = Color.White,
+                            disabledContainerColor = Color(0xFFBDBDBD),
+                            disabledContentColor = Color(0xFF555555)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Text(
+                            text = if (guardando) "Guardando…" else if (errorRegistro != null) "Reintentar" else "Ingresar",
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
             }

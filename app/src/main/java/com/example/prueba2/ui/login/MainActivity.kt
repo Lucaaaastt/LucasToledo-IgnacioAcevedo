@@ -25,11 +25,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +44,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +91,8 @@ fun LoginPantalla() {
     val errorCorreo = intentoGuardar && correo.isBlank()
     val errorPassword = intentoGuardar && password.isBlank()
 
+    val VerdePetroleo = Color(0xFF1F6E78)
+
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
@@ -96,20 +103,18 @@ fun LoginPantalla() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "MARCELA PAZ KT",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
 
-            Text(
-                text = "GESTIÓN DE RESERVAS",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo Marcela Paz",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .height(250.dp)
+                    .padding(bottom = 20.dp)
+                    .clickable {
+                        val intent = Intent(context, CapaRegistroAdm::class.java)
+                        context.startActivity(intent)
+                    }
             )
 
             AnimatedVisibility(
@@ -142,7 +147,19 @@ fun LoginPantalla() {
                     errorLoginVisible = false
                     errorConexion = null
                 },
-                label = { Text("Correo") },
+                label = {
+                    Text(
+                        text = "Correo",
+                        color = if (errorCorreo) MaterialTheme.colorScheme.error else VerdePetroleo
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFFE6F2F3),
+                    unfocusedContainerColor = Color(0xFFF2F8F8),
+                    focusedBorderColor = VerdePetroleo,
+                    unfocusedBorderColor = VerdePetroleo.copy(alpha = 0.55f),
+                    cursorColor = VerdePetroleo
+                ),
                 singleLine = true,
                 isError = errorCorreo,
                 supportingText = {
@@ -163,7 +180,19 @@ fun LoginPantalla() {
                     errorLoginVisible = false
                     errorConexion = null
                 },
-                label = { Text("Contraseña") },
+                label = {
+                    Text(
+                        text = "Contraseña",
+                        color = if (errorPassword) MaterialTheme.colorScheme.error else VerdePetroleo
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFFE6F2F3),
+                    unfocusedContainerColor = Color(0xFFF2F8F8),
+                    focusedBorderColor = VerdePetroleo,
+                    unfocusedBorderColor = VerdePetroleo.copy(alpha = 0.55f),
+                    cursorColor = VerdePetroleo
+                ),
                 singleLine = true,
                 visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 isError = errorPassword,
@@ -183,7 +212,12 @@ fun LoginPantalla() {
             ) {
                 Checkbox(
                     checked = isPasswordVisible,
-                    onCheckedChange = { isPasswordVisible = it }
+                    onCheckedChange = { isPasswordVisible = it },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = VerdePetroleo,
+                        uncheckedColor = VerdePetroleo.copy(alpha = 0.7f),
+                        checkmarkColor = Color.White
+                    )
                 )
                 Text(
                     text = "Mostrar Contraseña",
@@ -225,6 +259,12 @@ fun LoginPantalla() {
                     }
                 },
                 enabled = !ingresando,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VerdePetroleo,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFFBDBDBD),
+                    disabledContentColor = Color(0xFF555555)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -254,23 +294,10 @@ fun LoginPantalla() {
                     Text(
                         text = "Ingrese aquí",
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = VerdePetroleo
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Image(
-                painter = painterResource(id = R.drawable.insignia),
-                contentDescription = "Acceso Administración",
-                modifier = Modifier
-                    .size(80.dp)
-                    .clickable {
-                        val intent = Intent(context, CapaRegistroAdm::class.java)
-                        context.startActivity(intent)
-                    }
-            )
         }
     }
 }
