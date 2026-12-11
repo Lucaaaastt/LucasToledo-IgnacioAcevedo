@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -21,9 +20,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -98,6 +98,7 @@ class MisReservas : ComponentActivity() {
 
         setContent {
             Prueba2Theme {
+                val VerdePetroleo = Color(0xFF1F6E78)
                 var mostrarMenuUsuario by remember { mutableStateOf(false) }
                 var mostrarAviso by remember { mutableStateOf(false) }
                 val context = LocalContext.current
@@ -106,7 +107,7 @@ class MisReservas : ComponentActivity() {
                 if (mostrarAviso) {
                     AlertDialog(
                         onDismissRequest = { mostrarAviso = false },
-                        title = { Text("Cerrar sesión") },
+                        title = { Text("Cerrar sesión", color = VerdePetroleo) },
                         text = { Text("¿Estás seguro de que deseas salir?") },
                         confirmButton = {
                             TextButton(
@@ -120,24 +121,25 @@ class MisReservas : ComponentActivity() {
                                     finish()
                                 }
                             ) {
-                                Text("Aceptar")
+                                Text("Aceptar", color = VerdePetroleo)
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { mostrarAviso = false }) {
-                                Text("Cancelar")
+                                Text("Cancelar", color = VerdePetroleo)
                             }
                         }
                     )
                 }
 
                 Scaffold(
+                    containerColor = Color(0xFFF6FAFA),
                     topBar = {
                         TopAppBar(
                             title = {},
                             colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = VerdePetroleo,
+                                actionIconContentColor = Color.White
                             ),
                             actions = {
                                 Box {
@@ -157,7 +159,8 @@ class MisReservas : ComponentActivity() {
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                                    contentDescription = null
+                                                    contentDescription = null,
+                                                    tint = VerdePetroleo
                                                 )
                                             },
                                             onClick = {
@@ -171,7 +174,9 @@ class MisReservas : ComponentActivity() {
                         )
                     },
                     bottomBar = {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = Color.White
+                        ) {
                             NavigationBarItem(
                                 selected = itemSeleccionado == 0,
                                 onClick = {
@@ -179,7 +184,14 @@ class MisReservas : ComponentActivity() {
                                     finish() // Regresa al Menú principal
                                 },
                                 icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
-                                label = { Text("Inicio") }
+                                label = { Text("Inicio") },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = VerdePetroleo,
+                                    selectedTextColor = VerdePetroleo,
+                                    indicatorColor = VerdePetroleo.copy(alpha = 0.16f),
+                                    unselectedIconColor = Color(0xFF6B7280),
+                                    unselectedTextColor = Color(0xFF6B7280)
+                                )
                             )
                         }
                     }
