@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Consultas y escrituras del historial local en SQLite. */
 @Dao
 interface ReporteDao {
 

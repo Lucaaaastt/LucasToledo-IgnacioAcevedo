@@ -19,6 +19,7 @@ internal class ErrorUsuarios(
 
 internal data class PerfilUsuario(val id: Int, val nombre: String, val rol: String)
 
+// Registro e inicio de sesión van a /api/usuarios en ms-usuarios.
 internal class UsuariosApi(
     private val baseUrl: String = BuildConfig.USUARIOS_API_URL,
     private val context: Context? = null

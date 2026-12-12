@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
+/** Una cuenta vinculada usa la API y Room como respaldo. Una cuenta local usa ReporteDao. */
 class ReporteRepository internal constructor(private val database: AppDatabase, private val api: ReportesApi) {
     constructor(database: AppDatabase, context: Context) : this(database, ReportesApi(context.applicationContext))
 
@@ -41,6 +42,7 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         else emitAll(observar(usuario, true))
     }
 
+    // La pantalla muestra el historial local, la última respuesta del servidor y los envíos pendientes.
     private fun observar(usuario: Usuario, administrador: Boolean): Flow<List<ReporteConAutor>> {
         val alcance = if (administrador) "reportes-admin" else TIPO_REPORTES
         val locales = if (administrador) database.reporteDao().obtenerTodosConAutor()
@@ -91,6 +93,7 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         if (usuario.remotoId != null) {
             val datos = api.preparar(reporte.copy(descripcion = descripcionLimpia, fotoUri = fotoLimpia))
                 .put("fechaCreacion", reporte.fechaCreacion)
+            // Persiste el JSON y la foto en Room antes del POST. La cola conserva lo que falta enviar.
             val envio = respaldo.enviarNuevo(usuario, datos) { api.crearDatos(usuario, it) }
             envio.error?.let { throw ErrorReporteRemoto(it) }
             return envio.idEnPantalla
@@ -121,6 +124,7 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
             "La respuesta debe tener entre 1 y 500 caracteres."
         }
 
+        // La app representa los IDs del servidor con signo negativo para distinguirlos de los de Room.
         if (reporteId < 0) {
             val usuario = checkNotNull(database.usuarioDao().obtenerPorId(administradorId)) { "Vuelve a iniciar sesión." }
             require(usuario.rol == "ADMIN" && usuario.remotoId != null) { "Se requiere un administrador conectado al servidor." }

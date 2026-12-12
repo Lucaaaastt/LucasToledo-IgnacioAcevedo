@@ -25,6 +25,7 @@ internal class ErrorReservaRemota(
     val servicioInaccesible: Boolean = false
 ) : Exception(mensaje)
 
+// Las reservas compartidas usan /api/reservas en ms-espacios-reservas.
 internal class ReservasApi(
     private val baseUrl: String = BuildConfig.ESPACIOS_API_URL,
     private val context: Context? = null

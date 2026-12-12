@@ -15,6 +15,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Prueba instrumentada de Room para la caché, la cola persistente y las fotos cuando falla la red. */
 @RunWith(AndroidJUnit4::class)
 class RespaldoOfflineTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext

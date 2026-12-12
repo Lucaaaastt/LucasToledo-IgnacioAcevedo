@@ -28,10 +28,11 @@ internal fun Throwable.avisoDeActualizacion(): String =
     "${message ?: "No se pudo actualizar la información."} Se conserva la última copia guardada. " +
         if (esCaidaDeServicio()) "Los envíos pendientes siguen guardados; puedes reintentar." else ""
 
-/** Room es la copia consultable y la cola durable. Solo el servidor confirma disponibilidad. */
+/** Room conserva la última respuesta y la cola de reservas y reportes pendientes de confirmar. */
 internal class RespaldoRemoto(private val db: AppDatabase, private val tipo: String) {
     private val dao = db.respaldoDao()
 
+    // El mismo UUID viaja en cada reintento para que el backend reconozca un envío ya recibido.
     suspend fun encolar(usuarioId: Int, datos: JSONObject): Long {
         val clave = UUID.randomUUID().toString()
         datos.put("solicitudId", clave)

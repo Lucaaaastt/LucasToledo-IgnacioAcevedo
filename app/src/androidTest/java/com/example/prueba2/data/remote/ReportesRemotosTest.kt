@@ -14,7 +14,10 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Se activa explícitamente con -e neonPrueba IDENTIFICADOR; las pruebas normales no escriben en Neon. */
+/**
+ * Prueba el registro y el envío con foto por HTTP contra los servicios de prueba.
+ * Se activa con `-e neonPrueba IDENTIFICADOR` y usa los puertos 18081 y 18080 del equipo.
+ */
 @RunWith(AndroidJUnit4::class)
 class ReportesRemotosTest {
     @Test

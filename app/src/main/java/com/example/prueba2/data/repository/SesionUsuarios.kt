@@ -27,7 +27,8 @@ internal class SesionUsuarios(
             }
 
             return database.withTransaction {
-                // Las reservas de Room apuntan al ID local, no al de PostgreSQL.
+                // Conserva el ID de Room para los datos locales. El ID del backend vincula la cuenta
+                // y habilita los flujos compartidos de reservas y reportes.
                 val existente = usuarios.obtenerPorIdRemoto(perfil.id)
                     ?: usuarios.obtenerCuentaLocalSinVincular(correoLimpio, password)
                 val cuenta = Usuario(

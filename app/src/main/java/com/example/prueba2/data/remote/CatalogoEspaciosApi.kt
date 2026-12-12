@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
+// Carga el catálogo compartido desde GET /api/espacios en ms-espacios-reservas.
 internal class CatalogoEspaciosApi(
     private val baseUrl: String = BuildConfig.ESPACIOS_API_URL,
     private val context: Context? = null

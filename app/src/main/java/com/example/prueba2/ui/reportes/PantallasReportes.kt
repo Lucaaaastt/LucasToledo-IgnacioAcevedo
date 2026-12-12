@@ -82,6 +82,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Pestaña de Menu para elegir el espacio, adjuntar evidencia y consultar los reportes propios. */
 @Composable
 fun VistaReportesUsuario(
     usuarioId: Int,
@@ -368,6 +369,7 @@ fun VistaReportesUsuario(
     }
 }
 
+/** Pestaña de MenuADM para consultar reportes y enviar una respuesta mediante el ViewModel. */
 @Composable
 fun VistaReportesAdmin(
     administradorId: Int,

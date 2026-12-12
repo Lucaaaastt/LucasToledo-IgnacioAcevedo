@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
+/** Delega el acceso a datos al repositorio y expone listas, carga y errores a las pantallas Compose. */
 class ReporteViewModel(
     private val repository: ReporteRepository
 ) : ViewModel() {
@@ -77,6 +78,7 @@ class ReporteViewModel(
                     descripcion = descripcion,
                     fotoUri = fotoUri
                 )
+                // El repositorio distingue entre guardado local, envío pendiente y confirmación remota.
                 val id = repository.enviarReporte(nuevoReporte)
                 _mensajeExito.value = when {
                     id > Long.MAX_VALUE / 2 -> "Reporte guardado en el dispositivo. Se enviará al recuperar conexión con la app abierta."
