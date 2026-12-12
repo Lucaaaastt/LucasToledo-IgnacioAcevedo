@@ -27,8 +27,7 @@ class LoginScreenTest {
     @Test
     fun loginPantalla_conCamposVacios_muestraErroresObligatorios() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            composeTestRule.onNodeWithText("MARCELA PAZ KT").assertIsDisplayed()
-            composeTestRule.onNodeWithText("GESTIÓN DE RESERVAS").assertIsDisplayed()
+            composeTestRule.onNodeWithContentDescription("Logo Marcela Paz").assertIsDisplayed()
 
             composeTestRule.onNodeWithText("Ingresar").performClick()
 
@@ -46,7 +45,7 @@ class LoginScreenTest {
                 assertEquals(CapaRegistro::class.java.name, siguiente.component?.className)
             }
 
-            composeTestRule.onNodeWithContentDescription("Acceso Administración").performClick()
+            composeTestRule.onNodeWithContentDescription("Logo Marcela Paz").performClick()
             scenario.onActivity { activity ->
                 val siguiente = shadowOf(activity).nextStartedActivity
                 assertEquals(CapaRegistroAdm::class.java.name, siguiente.component?.className)

@@ -28,7 +28,7 @@ class CapaRegistroAdmTest {
     @Test
     fun registroAdmin_camposVacios_validaTodosLosCamposYCodigoSeguridad() {
         ActivityScenario.launch(CapaRegistroAdm::class.java).use {
-            composeTestRule.onNodeWithText("Registro Administracion").assertIsDisplayed()
+            composeTestRule.onNodeWithText("REGISTRO ADMINISTRACIÓN").assertIsDisplayed()
             composeTestRule.onNodeWithText("Ingresar").performScrollTo().performClick()
 
             composeTestRule.onNodeWithText("NOMBRE OBLIGATORIO!").assertIsDisplayed()
