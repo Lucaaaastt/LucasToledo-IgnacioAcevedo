@@ -1,6 +1,5 @@
 package com.example.prueba2.ui.menu
 
-import com.example.prueba2.data.repository.sincronizarPendientes
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -8,47 +7,78 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.example.prueba2.data.local.AppDatabase
 import com.example.prueba2.data.repository.ReporteRepository
+import com.example.prueba2.data.repository.sincronizarPendientes
 import com.example.prueba2.ui.login.MainActivity
 import com.example.prueba2.ui.reportes.ReporteViewModel
 import com.example.prueba2.ui.reportes.ReporteViewModelFactory
 import com.example.prueba2.ui.reportes.VistaReportesAdmin
 import com.example.prueba2.ui.reservas.MisReservas
+import com.example.prueba2.ui.theme.LocalColoresApp
+import com.example.prueba2.ui.theme.PreferenciasTema
+import com.example.prueba2.ui.theme.Prueba2Theme
 
 class MenuADM : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +89,7 @@ class MenuADM : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT
             )
         )
+        PreferenciasTema.inicializar(applicationContext)
 
         val administradorId = intent.getIntExtra("USER_ID", -1)
         sincronizarPendientes(administradorId)
@@ -75,142 +106,306 @@ class MenuADM : ComponentActivity() {
         )[ReporteViewModel::class.java]
 
         setContent {
-            val context = LocalContext.current
-            var mostrarAviso by remember { mutableStateOf(false) }
-            var mostrarMenuUsuario by remember { mutableStateOf(false) }
-            var itemSeleccionado by remember { mutableIntStateOf(0) }
+            Prueba2Theme {
+                val context = LocalContext.current
+                val colores = LocalColoresApp.current
+                val modoNocturno by PreferenciasTema.modoNocturno.collectAsState()
 
-            if (mostrarAviso) {
-                AlertDialog(
-                    onDismissRequest = { mostrarAviso = false },
-                    title = { Text("Cerrar sesión") },
-                    text = { Text("¿Estás seguro de que deseas salir?") },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                mostrarAviso = false
-                                Toast.makeText(context, "VOLVIENDO...", Toast.LENGTH_SHORT).show()
-                                val intent = Intent(this@MenuADM, MainActivity::class.java)
-                                startActivity(intent)
-                                finish()
-                            }
-                        ) {
-                            Text("Aceptar")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { mostrarAviso = false }) {
-                            Text("Cancelar")
-                        }
+                var mostrarAviso by remember { mutableStateOf(false) }
+                var mostrarMenuUsuario by remember { mutableStateOf(false) }
+                var itemSeleccionado by remember { mutableIntStateOf(0) }
+
+                fun abrirSolicitudesAdmin() {
+                    val intent = Intent(this@MenuADM, MisReservas::class.java).apply {
+                        putExtra("USER_ID", administradorId)
+                        putExtra("USER_ROL", "ADMIN")
                     }
-                )
-            }
-
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = {},
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        actions = {
-                            Box {
-                                IconButton(onClick = { mostrarMenuUsuario = true }) {
-                                    Icon(
-                                        imageVector = Icons.Default.AccountCircle,
-                                        contentDescription = "Menú de Administrador"
-                                    )
-                                }
-
-                                DropdownMenu(
-                                    expanded = mostrarMenuUsuario,
-                                    onDismissRequest = { mostrarMenuUsuario = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Cerrar sesión") },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                                contentDescription = null
-                                            )
-                                        },
-                                        onClick = {
-                                            mostrarMenuUsuario = false
-                                            mostrarAviso = true
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    )
-                },
-                bottomBar = {
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = itemSeleccionado == 0,
-                            onClick = { itemSeleccionado = 0 },
-                            icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
-                            label = { Text("Inicio") }
-                        )
-                        NavigationBarItem(
-                            selected = itemSeleccionado == 1,
-                            onClick = { itemSeleccionado = 1 },
-                            icon = { Icon(Icons.Default.Folder, contentDescription = "Reportes") },
-                            label = { Text("Reportes") }
-                        )
-                    }
+                    startActivity(intent)
                 }
-            ) { innerPadding ->
-                if (itemSeleccionado == 0) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .padding(horizontal = 32.dp, vertical = 24.dp)
-                    ) {
-                        Text(
-                            text = "Marcela Paz",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
 
-                        Text(
-                            text = "Hola, $nombreUsuario",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
-                        )
-
-                        OutlinedButton(
-                            onClick = {
-                                val intent = Intent(this@MenuADM, MisReservas::class.java).apply {
-                                    putExtra("USER_ID", administradorId)
-                                    putExtra("USER_ROL", "ADMIN")
+                if (mostrarAviso) {
+                    AlertDialog(
+                        onDismissRequest = { mostrarAviso = false },
+                        containerColor = colores.superficie,
+                        title = { Text("Cerrar sesión", color = colores.acento) },
+                        text = { Text("¿Estás seguro de que deseas salir?", color = colores.textoPrincipal) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    mostrarAviso = false
+                                    Toast.makeText(context, "VOLVIENDO...", Toast.LENGTH_SHORT).show()
+                                    val intent = Intent(this@MenuADM, MainActivity::class.java)
+                                    startActivity(intent)
+                                    finish()
                                 }
-                                startActivity(intent)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp)
-                        ) {
-                            Text("Revisar Solicitudes")
+                            ) {
+                                Text("Aceptar", color = colores.acento)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { mostrarAviso = false }) {
+                                Text("Cancelar", color = colores.acento)
+                            }
                         }
+                    )
+                }
 
-                        TextButton(
-                            onClick = { mostrarAviso = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 24.dp)
+                Scaffold(
+                    containerColor = colores.fondo,
+                    topBar = {
+                        TopAppBar(
+                            title = {},
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = colores.acento,
+                                actionIconContentColor = Color.White
+                            ),
+                            actions = {
+                                Box {
+                                    IconButton(onClick = { mostrarMenuUsuario = true }) {
+                                        Icon(
+                                            imageVector = Icons.Default.AccountCircle,
+                                            contentDescription = "Menú de Administrador"
+                                        )
+                                    }
+
+                                    DropdownMenu(
+                                        expanded = mostrarMenuUsuario,
+                                        onDismissRequest = { mostrarMenuUsuario = false },
+                                        containerColor = colores.superficie
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = "Modo nocturno",
+                                                        color = colores.textoPrincipal
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Switch(
+                                                        checked = modoNocturno,
+                                                        onCheckedChange = { activado ->
+                                                            PreferenciasTema.establecerModoNocturno(context, activado)
+                                                        },
+                                                        colors = SwitchDefaults.colors(
+                                                            checkedThumbColor = Color.White,
+                                                            checkedTrackColor = colores.acento,
+                                                            uncheckedThumbColor = colores.textoSecundario,
+                                                            uncheckedTrackColor = colores.bloqueSecundario,
+                                                            uncheckedBorderColor = colores.borde
+                                                        )
+                                                    )
+                                                }
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = if (modoNocturno) Icons.Default.DarkMode else Icons.Default.LightMode,
+                                                    contentDescription = null,
+                                                    tint = colores.acento
+                                                )
+                                            },
+                                            onClick = {
+                                                PreferenciasTema.establecerModoNocturno(context, !modoNocturno)
+                                            }
+                                        )
+
+                                        HorizontalDivider(color = colores.borde)
+
+                                        DropdownMenuItem(
+                                            text = { Text("Cerrar sesión", color = colores.textoPrincipal) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                                    contentDescription = null,
+                                                    tint = colores.acento
+                                                )
+                                            },
+                                            onClick = {
+                                                mostrarMenuUsuario = false
+                                                mostrarAviso = true
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    },
+                    bottomBar = {
+                        NavigationBar(
+                            containerColor = colores.barraInferior
                         ) {
-                            Text("Cerrar sesión")
+                            NavigationBarItem(
+                                selected = itemSeleccionado == 0,
+                                onClick = { itemSeleccionado = 0 },
+                                icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
+                                label = { Text("Inicio") },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = colores.acento,
+                                    selectedTextColor = colores.acento,
+                                    indicatorColor = colores.acento.copy(alpha = 0.16f),
+                                    unselectedIconColor = colores.iconoInactivo,
+                                    unselectedTextColor = colores.iconoInactivo
+                                )
+                            )
+                            NavigationBarItem(
+                                selected = itemSeleccionado == 1,
+                                onClick = { itemSeleccionado = 1 },
+                                icon = { Icon(Icons.Default.Folder, contentDescription = "Reportes") },
+                                label = { Text("Reportes") },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = colores.acento,
+                                    selectedTextColor = colores.acento,
+                                    indicatorColor = colores.acento.copy(alpha = 0.16f),
+                                    unselectedIconColor = colores.iconoInactivo,
+                                    unselectedTextColor = colores.iconoInactivo
+                                )
+                            )
                         }
                     }
-                } else {
-                    VistaReportesAdmin(
-                        administradorId = administradorId,
-                        viewModel = reporteViewModel,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                ) { innerPadding ->
+                    if (itemSeleccionado == 0) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .padding(horizontal = 28.dp, vertical = 20.dp)
+                        ) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = colores.superficie),
+                                border = BorderStroke(1.dp, colores.borde),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp)
+                                ) {
+                                    Text(
+                                        text = "Marcela Paz",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colores.acento,
+                                        textAlign = TextAlign.Center
+                                    )
+
+                                    Text(
+                                        text = "¡Hola, $nombreUsuario!",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colores.textoPrincipal,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+
+                                    Text(
+                                        text = "Panel de gestión y revisión",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colores.textoSecundario,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
+                                    )
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(colores.acentoSuave)
+                                                .clickable { abrirSolicitudesAdmin() }
+                                                .padding(vertical = 14.dp, horizontal = 10.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.EventAvailable,
+                                                contentDescription = "Revisar solicitudes",
+                                                tint = colores.acento,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Text(
+                                                text = "Solicitudes",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colores.acento,
+                                                modifier = Modifier.padding(top = 6.dp)
+                                            )
+                                            Text(
+                                                text = "Pendientes de revisar",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colores.textoSecundario,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            )
+                                        }
+
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(colores.bloqueSecundario)
+                                                .clickable { itemSeleccionado = 1 }
+                                                .padding(vertical = 14.dp, horizontal = 10.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Assessment,
+                                                contentDescription = "Ir a reportes",
+                                                tint = colores.acento,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Text(
+                                                text = "Reportes",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colores.acento,
+                                                modifier = Modifier.padding(top = 6.dp)
+                                            )
+                                            Text(
+                                                text = "Incidencias activas",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colores.textoSecundario,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(24.dp))
+
+                            Button(
+                                onClick = { abrirSolicitudesAdmin() },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colores.acento,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                            ) {
+                                Text(
+                                    text = "Revisar Solicitudes",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+                        }
+                    } else {
+                        VistaReportesAdmin(
+                            administradorId = administradorId,
+                            viewModel = reporteViewModel,
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }
