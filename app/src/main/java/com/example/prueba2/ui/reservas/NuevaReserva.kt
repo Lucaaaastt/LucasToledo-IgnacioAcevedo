@@ -1,6 +1,5 @@
 package com.example.prueba2.ui.reservas
 
-import com.example.prueba2.data.repository.sincronizarPendientes
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -8,40 +7,56 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.example.prueba2.data.local.AppDatabase
 import com.example.prueba2.data.repository.CatalogoEspaciosRepository
 import com.example.prueba2.data.repository.ReservasCompartidas
+import com.example.prueba2.data.repository.sincronizarPendientes
 import com.example.prueba2.ui.login.MainActivity
+import com.example.prueba2.ui.theme.LocalColoresApp
+import com.example.prueba2.ui.theme.PreferenciasTema
 import com.example.prueba2.ui.theme.Prueba2Theme
 
 class NuevaReserva : ComponentActivity() {
@@ -53,6 +68,7 @@ class NuevaReserva : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT
             )
         )
+        PreferenciasTema.inicializar(applicationContext)
 
         val usuarioId = intent.getIntExtra("USER_ID", -1)
         sincronizarPendientes(usuarioId)
@@ -75,18 +91,20 @@ class NuevaReserva : ComponentActivity() {
 
         setContent {
             Prueba2Theme {
+                val context = LocalContext.current
+                val colores = LocalColoresApp.current
+                val modoNocturno by PreferenciasTema.modoNocturno.collectAsState()
+
                 var mostrarMenuUsuario by remember { mutableStateOf(false) }
                 var mostrarAviso by remember { mutableStateOf(false) }
-                val context = LocalContext.current
                 var itemSeleccionado by remember { mutableIntStateOf(0) }
-
-                val VerdePetroleo = Color(0xFF1F6E78)
 
                 if (mostrarAviso) {
                     AlertDialog(
                         onDismissRequest = { mostrarAviso = false },
-                        title = { Text("Cerrar sesión", color = VerdePetroleo) },
-                        text = { Text("¿Estás seguro de que deseas salir?") },
+                        containerColor = colores.superficie,
+                        title = { Text("Cerrar sesión", color = colores.acento) },
+                        text = { Text("¿Estás seguro de que deseas salir?", color = colores.textoPrincipal) },
                         confirmButton = {
                             TextButton(
                                 onClick = {
@@ -99,24 +117,24 @@ class NuevaReserva : ComponentActivity() {
                                     finish()
                                 }
                             ) {
-                                Text("Aceptar", color = VerdePetroleo)
+                                Text("Aceptar", color = colores.acento)
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { mostrarAviso = false }) {
-                                Text("Cancelar", color = VerdePetroleo)
+                                Text("Cancelar", color = colores.acento)
                             }
                         }
                     )
                 }
 
                 Scaffold(
-                    containerColor = Color(0xFFF6FAFA),
+                    containerColor = colores.fondo,
                     topBar = {
                         TopAppBar(
                             title = {},
                             colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = VerdePetroleo,
+                                containerColor = colores.acento,
                                 actionIconContentColor = Color.White
                             ),
                             actions = {
@@ -130,15 +148,57 @@ class NuevaReserva : ComponentActivity() {
 
                                     DropdownMenu(
                                         expanded = mostrarMenuUsuario,
-                                        onDismissRequest = { mostrarMenuUsuario = false }
+                                        onDismissRequest = { mostrarMenuUsuario = false },
+                                        containerColor = colores.superficie
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("Cerrar sesión") },
+                                            text = {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = "Modo nocturno",
+                                                        color = colores.textoPrincipal
+                                                    )
+                                                    Spacer(modifier = Modifier.width(12.dp))
+                                                    Switch(
+                                                        checked = modoNocturno,
+                                                        onCheckedChange = { activado ->
+                                                            PreferenciasTema.establecerModoNocturno(context, activado)
+                                                        },
+                                                        colors = SwitchDefaults.colors(
+                                                            checkedThumbColor = Color.White,
+                                                            checkedTrackColor = colores.acento,
+                                                            uncheckedThumbColor = colores.textoSecundario,
+                                                            uncheckedTrackColor = colores.bloqueSecundario,
+                                                            uncheckedBorderColor = colores.borde
+                                                        )
+                                                    )
+                                                }
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = if (modoNocturno) Icons.Default.DarkMode else Icons.Default.LightMode,
+                                                    contentDescription = null,
+                                                    tint = colores.acento
+                                                )
+                                            },
+                                            onClick = {
+                                                PreferenciasTema.establecerModoNocturno(context, !modoNocturno)
+                                            }
+                                        )
+
+                                        HorizontalDivider(color = colores.borde)
+
+                                        DropdownMenuItem(
+                                            text = { Text("Cerrar sesión", color = colores.textoPrincipal) },
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                                                     contentDescription = null,
-                                                    tint = VerdePetroleo
+                                                    tint = colores.acento
                                                 )
                                             },
                                             onClick = {
@@ -153,7 +213,7 @@ class NuevaReserva : ComponentActivity() {
                     },
                     bottomBar = {
                         NavigationBar(
-                            containerColor = Color.White
+                            containerColor = colores.barraInferior
                         ) {
                             NavigationBarItem(
                                 selected = itemSeleccionado == 0,
@@ -164,11 +224,11 @@ class NuevaReserva : ComponentActivity() {
                                 icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
                                 label = { Text("Inicio") },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = VerdePetroleo,
-                                    selectedTextColor = VerdePetroleo,
-                                    indicatorColor = VerdePetroleo.copy(alpha = 0.16f),
-                                    unselectedIconColor = Color(0xFF6B7280),
-                                    unselectedTextColor = Color(0xFF6B7280)
+                                    selectedIconColor = colores.acento,
+                                    selectedTextColor = colores.acento,
+                                    indicatorColor = colores.acento.copy(alpha = 0.16f),
+                                    unselectedIconColor = colores.iconoInactivo,
+                                    unselectedTextColor = colores.iconoInactivo
                                 )
                             )
                         }
