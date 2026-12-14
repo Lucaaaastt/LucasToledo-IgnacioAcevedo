@@ -1,6 +1,8 @@
 package com.example.prueba2.data.repository
 
 import android.graphics.Bitmap
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +26,37 @@ class RespaldoOfflineTest {
     private fun database() = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
 
     @Test
+    fun instalacionNuevaRegistraYEncolaReservasYReportesSinInternet() = runBlocking {
+        val sinRed = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
+        }
+        val db = database()
+        try {
+            val api = UsuariosApi("https://sin-red.invalid", sinRed)
+            val registro = RegistroPendiente(db, api)
+            assertFalse(registro.crear("Ana", "ana.sin.internet@gmail.com", "demo1234"))
+            val cuenta = SesionUsuarios(db, api).login("ana.sin.internet@gmail.com", "demo1234")
+            assertNull(cuenta.remotoId)
+            assertNotNull(db.respaldoDao().ultimoEnvio(cuenta.id, TIPO_REGISTRO))
+
+            val reservas = ReservasCompartidas(db, ReservasApi("https://sin-red.invalid", sinRed))
+            val reportes = ReporteRepository(db, ReportesApi(sinRed, "https://sin-red.invalid"))
+            reservas.enviarSolicitud(Reserva(espacioId = "SALA-1", usuarioId = cuenta.id,
+                fecha = java.time.LocalDate.of(2099, 1, 1), horaInicio = java.time.LocalTime.of(10, 0),
+                horaTermino = java.time.LocalTime.of(11, 0), motivo = "Clase"))
+            reportes.enviarReporte(ReporteIncidencia(usuarioId = cuenta.id, espacioId = "SALA-1", descripcion = "Ventana"))
+            assertTrue(withTimeout(5_000) { reservas.obtenerPorUsuario(cuenta.id).first { it.isNotEmpty() } }.single().pendienteEnvio)
+            assertTrue(withTimeout(5_000) { reportes.obtenerPorUsuario(cuenta.id).first { it.isNotEmpty() } }.single().pendienteEnvio)
+            assertEquals(1, db.respaldoDao().porEnviar(cuenta.id, TIPO_RESERVAS).size)
+            assertEquals(1, db.respaldoDao().porEnviar(cuenta.id, TIPO_REPORTES).size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun consultaReservasYReportesGuardadosAunqueFalleElServicio() = runBlocking {
         val db = database()
         try {
@@ -45,6 +78,30 @@ class RespaldoOfflineTest {
                 assertTrue(reporte.fotoUri!!.startsWith("data:image/jpeg;base64,"))
             } finally { trabajo.cancelAndJoin(); trabajoReportes.cancelAndJoin() }
         } finally { db.close() }
+    }
+
+    @Test
+    fun administradorValidadoDejaLaDecisionYLaRespuestaPendientes() = runBlocking {
+        val sinRed = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
+        }
+        val db = database()
+        try {
+            db.usuarioDao().registrarUsuario(usuario.copy(rol = "ADMIN"))
+            val reservas = ReservasCompartidas(db, ReservasApi("https://sin-red.invalid", sinRed))
+            val reportes = ReporteRepository(db, ReportesApi(sinRed, "https://sin-red.invalid"))
+            assertFalse(reservas.resolverSolicitud(usuario.id, -31, EstadoReserva.APROBADA))
+            assertFalse(reportes.responderReporte(usuario.id, -42, "Revisaremos la ventana."))
+            val decision = db.respaldoDao().porEnviar(usuario.id, TIPO_DECISION_RESERVA).single()
+            val respuesta = db.respaldoDao().porEnviar(usuario.id, TIPO_RESPUESTA_REPORTE).single()
+            assertEquals(31L, JSONObject(decision.datos).getLong("idRemoto"))
+            assertEquals("APROBADA", JSONObject(decision.datos).getString("estado"))
+            assertEquals(42L, JSONObject(respuesta.datos).getLong("idRemoto"))
+        } finally {
+            db.close()
+        }
     }
 
     @Test

@@ -74,6 +74,7 @@ class MisReservasViewModelTest {
         val vm = MisReservasViewModel.paraAdministrador(flowOf(listOf(ReservaConSolicitante(reserva, "Ana")))) { _, _ ->
             llamadas++
             confirmar.await()
+            true
         }
         val resumen = vm.estado.first { !it.cargando }.reservas.single()
         vm.solicitarDecision(resumen, EstadoReserva.APROBADA)
@@ -136,6 +137,7 @@ class MisReservasViewModelTest {
             resolverSolicitud = { id, estado ->
                 llamadaId = id
                 llamadaEstado = estado
+                true
             }
         )
 
@@ -166,7 +168,7 @@ class MisReservasViewModelTest {
         // Error en flujo de carga
         val vmErrorCarga = MisReservasViewModel.paraAdministrador(
             reservas = flow { throw IllegalStateException("Sin permisos") },
-            resolverSolicitud = { _, _ -> }
+            resolverSolicitud = { _, _ -> true }
         )
         val estadoErrorCarga = vmErrorCarga.estado.first { !it.cargando }
         assertNotNull(estadoErrorCarga.error)

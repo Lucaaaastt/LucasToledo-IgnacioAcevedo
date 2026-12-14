@@ -20,6 +20,8 @@ internal fun List<CopiaRemota>.comoJson(): String = JSONArray().also { lista ->
 
 internal const val TIPO_RESERVAS = "reservas"
 internal const val TIPO_REPORTES = "reportes"
+internal const val TIPO_DECISION_RESERVA = "decision-reserva"
+internal const val TIPO_RESPUESTA_REPORTE = "respuesta-reporte"
 internal fun Throwable.esCaidaDeServicio(): Boolean =
     (this as? ErrorReservaRemota)?.servicioInaccesible == true ||
     (this as? ErrorReporteRemoto)?.servicioInaccesible == true
@@ -39,8 +41,11 @@ internal class RespaldoRemoto(private val db: AppDatabase, private val tipo: Str
         return dao.encolar(EnvioPendiente(clave = clave, usuarioId = usuarioId, tipo = tipo, datos = datos.toString()))
     }
 
-    suspend fun enviarNuevo(usuario: Usuario, datos: JSONObject, enviar: suspend (JSONObject) -> Long): EnvioPendiente = bloqueo.withLock {
+    suspend fun enviarNuevo(
+        usuario: Usuario, datos: JSONObject, alEncolar: () -> Unit = {}, enviar: suspend (JSONObject) -> Long
+    ): EnvioPendiente = bloqueo.withLock {
         val id = encolar(usuario.id, datos)
+        alEncolar()
         sincronizarDentroDelBloqueo(usuario, enviar)
         checkNotNull(dao.obtener(id))
     }
@@ -49,11 +54,38 @@ internal class RespaldoRemoto(private val db: AppDatabase, private val tipo: Str
         sincronizarDentroDelBloqueo(usuario, enviar)
     }
 
-    private suspend fun sincronizarDentroDelBloqueo(usuario: Usuario, enviar: suspend (JSONObject) -> Long) {
+    suspend fun enviarAccion(
+        usuario: Usuario, idRemoto: Long, datos: JSONObject, puedeEnviar: Boolean,
+        alEncolar: () -> Unit, enviar: suspend (JSONObject) -> Long
+    ): Boolean {
+        val id = db.withTransaction {
+            val anterior = dao.porEnviar(usuario.id, tipo).firstOrNull {
+                JSONObject(it.datos).optLong("idRemoto") == idRemoto
+            }
+            check(anterior == null) { "Ya hay una acción pendiente de envío para este registro." }
+            encolar(usuario.id, datos.put("idRemoto", idRemoto))
+        }
+        alEncolar()
+        if (!puedeEnviar) return false
+        return bloqueo.withLock {
+            sincronizarDentroDelBloqueo(usuario, enviar, retirarAlConfirmar = true)
+            val pendiente = dao.obtener(id)
+            pendiente?.error?.let { throw IllegalStateException(it) }
+            pendiente == null
+        }
+    }
+
+    suspend fun sincronizarAcciones(usuario: Usuario, enviar: suspend (JSONObject) -> Long) = bloqueo.withLock {
+        sincronizarDentroDelBloqueo(usuario, enviar, retirarAlConfirmar = true)
+    }
+
+    private suspend fun sincronizarDentroDelBloqueo(
+        usuario: Usuario, enviar: suspend (JSONObject) -> Long, retirarAlConfirmar: Boolean = false
+    ) {
         for (pendiente in dao.porEnviar(usuario.id, tipo)) {
             try {
                 val id = enviar(JSONObject(pendiente.datos))
-                dao.confirmar(pendiente.id, id)
+                if (retirarAlConfirmar) dao.eliminar(pendiente.id) else dao.confirmar(pendiente.id, id)
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (error: Exception) {

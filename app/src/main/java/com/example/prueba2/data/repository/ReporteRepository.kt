@@ -4,7 +4,7 @@ import android.content.Context
 import com.example.prueba2.data.remote.ErrorReporteRemoto
 import com.example.prueba2.data.local.EnvioPendiente
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import com.example.prueba2.data.remote.ReportesApi
 import kotlinx.coroutines.flow.map
@@ -27,11 +27,12 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
     val avisoConexion = MutableStateFlow<String?>(null)
     val actualizando = MutableStateFlow(false)
     private val respaldo = RespaldoRemoto(database, TIPO_REPORTES)
+    private val respuestas = RespaldoRemoto(database, TIPO_RESPUESTA_REPORTE)
     private val daoRespaldo = database.respaldoDao()
 
     fun obtenerPorUsuario(usuarioId: Int): Flow<List<ReporteIncidencia>> = flow {
         val usuario = checkNotNull(database.usuarioDao().obtenerPorId(usuarioId)) { "Vuelve a iniciar sesión." }
-        if (usuario.remotoId == null) emitAll(database.reporteDao().obtenerPorUsuario(usuarioId))
+        if (usuario.remotoId == null && daoRespaldo.ultimoEnvio(usuario.id, TIPO_REGISTRO) == null) emitAll(database.reporteDao().obtenerPorUsuario(usuarioId))
         else emitAll(observar(usuario, false).map { lista -> lista.map { it.reporte } })
     }
 
@@ -47,9 +48,16 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         val alcance = if (administrador) "reportes-admin" else TIPO_REPORTES
         val locales = if (administrador) database.reporteDao().obtenerTodosConAutor()
             else database.reporteDao().obtenerPorUsuario(usuario.id).map { lista -> lista.map { ReporteConAutor(it, usuario.nombre) } }
-        return combine(locales, daoRespaldo.observarCopia(usuario.id, alcance), daoRespaldo.observarEnvios(usuario.id, TIPO_REPORTES),
+        val tipoEnvio = if (administrador) TIPO_RESPUESTA_REPORTE else TIPO_REPORTES
+        return combine(locales, daoRespaldo.observarCopia(usuario.id, alcance), daoRespaldo.observarEnvios(usuario.id, tipoEnvio),
             actualizar(usuario, administrador, alcance)) { anteriores, copia, envios, _ ->
-            val remotos = api.leerListado(usuario, copia.comoJson())
+            val respuestasGuardadas = if (administrador) envios.associateBy { JSONObject(it.datos).getLong("idRemoto") } else emptyMap()
+            val remotos = api.leerListado(usuario, copia.comoJson()).map { item ->
+                val envio = respuestasGuardadas[-item.reporte.id]
+                if (envio == null) item else item.copy(reporte = item.reporte.copy(
+                    pendienteEnvio = envio.error == null, errorEnvio = envio.error
+                ))
+            }
             val nuevos = if (administrador) emptyList() else envios.filter { envio ->
                 envio.remotoId == null || remotos.none { it.reporte.id == -envio.remotoId }
             }.map { ReporteConAutor(it.aReporte(usuario.id), usuario.nombre) }
@@ -58,23 +66,27 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
     }
 
     private fun actualizar(usuario: Usuario, administrador: Boolean, alcance: String): Flow<Unit> = flow {
-        actualizando.value = true
-        try {
-            emit(Unit)
-            sincronizar(usuario.id)
-            val datos = api.obtenerListado(usuario, administrador)
-            api.leerListado(usuario, datos)
-            respaldo.guardarCopia(usuario.id, alcance, datos)
-            avisoConexion.value = null
-        } catch (cancelacion: CancellationException) {
-            throw cancelacion
-        } catch (error: Exception) {
-            avisoConexion.value = error.avisoDeActualizacion()
-        } finally {
-            actualizando.value = false
-        }
         emit(Unit)
-        awaitCancellation()
+        while (true) {
+            actualizando.value = true
+            try {
+                sincronizar(usuario.id)
+                val cuenta = checkNotNull(database.usuarioDao().obtenerPorId(usuario.id))
+                if (cuenta.remotoId == null) throw ErrorReporteRemoto("La cuenta está pendiente de registro.", servicioInaccesible = true)
+                val datos = api.obtenerListado(cuenta, administrador)
+                api.leerListado(cuenta, datos)
+                respaldo.guardarCopia(usuario.id, alcance, datos)
+                avisoConexion.value = null
+            } catch (cancelacion: CancellationException) {
+                throw cancelacion
+            } catch (error: Exception) {
+                avisoConexion.value = error.avisoDeActualizacion()
+            } finally {
+                actualizando.value = false
+            }
+            emit(Unit)
+            delay(5_000)
+        }
     }
 
     suspend fun enviarReporte(reporte: ReporteIncidencia): Long {
@@ -90,11 +102,16 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         val fotoLimpia = reporte.fotoUri?.takeIf { it.isNotBlank() }
 
         val usuario = checkNotNull(database.usuarioDao().obtenerPorId(reporte.usuarioId)) { "Vuelve a iniciar sesión." }
-        if (usuario.remotoId != null) {
+        require(usuario.rol != ADMIN_PENDIENTE) { "Primero debe validarse tu cuenta de administrador." }
+        if (usuario.remotoId != null || daoRespaldo.ultimoEnvio(usuario.id, TIPO_REGISTRO) != null) {
             val datos = api.preparar(reporte.copy(descripcion = descripcionLimpia, fotoUri = fotoLimpia))
                 .put("fechaCreacion", reporte.fechaCreacion)
             // Persiste el JSON y la foto en Room antes del POST. La cola conserva lo que falta enviar.
-            val envio = respaldo.enviarNuevo(usuario, datos) { api.crearDatos(usuario, it) }
+            val envio = if (usuario.remotoId == null || !api.puedeEnviar()) {
+                val id = respaldo.encolar(usuario.id, datos)
+                api.programarEnvios()
+                checkNotNull(daoRespaldo.obtener(id))
+            } else respaldo.enviarNuevo(usuario, datos, api::programarEnvios) { api.crearDatos(usuario, it) }
             envio.error?.let { throw ErrorReporteRemoto(it) }
             return envio.idEnPantalla
         }
@@ -118,7 +135,7 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         administradorId: Int,
         reporteId: Long,
         comentario: String
-    ) {
+    ): Boolean {
         val comentarioLimpio = comentario.trim()
         require(comentarioLimpio.isNotEmpty() && comentarioLimpio.length <= 500) {
             "La respuesta debe tener entre 1 y 500 caracteres."
@@ -128,8 +145,10 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
         if (reporteId < 0) {
             val usuario = checkNotNull(database.usuarioDao().obtenerPorId(administradorId)) { "Vuelve a iniciar sesión." }
             require(usuario.rol == "ADMIN" && usuario.remotoId != null) { "Se requiere un administrador conectado al servidor." }
-            api.responder(usuario, -reporteId, comentarioLimpio)
-            return
+            return respuestas.enviarAccion(usuario, -reporteId, JSONObject().put("comentario", comentarioLimpio),
+                api.puedeEnviar(), api::programarEnvios) {
+                aplicarRespuesta(usuario, it)
+            }
         }
         database.withTransaction {
             require(database.usuarioDao().obtenerPorId(administradorId)?.rol == "ADMIN") {
@@ -144,12 +163,20 @@ class ReporteRepository internal constructor(private val database: AppDatabase, 
             )
             check(filasActualizadas == 1) { "No se pudo actualizar el reporte." }
         }
+        return true
     }
 
     suspend fun sincronizar(usuarioId: Int) {
         val usuario = checkNotNull(database.usuarioDao().obtenerPorId(usuarioId)) { "Vuelve a iniciar sesión." }
-        if (usuario.remotoId == null || usuario.rol != "SOLICITANTE") return
-        respaldo.sincronizar(usuario) { datos -> api.crearDatos(usuario, datos) }
+        if (usuario.remotoId == null || !api.puedeEnviar()) return
+        if (usuario.rol == "ADMIN") respuestas.sincronizarAcciones(usuario) { aplicarRespuesta(usuario, it) }
+        if (usuario.rol == "SOLICITANTE") respaldo.sincronizar(usuario) { datos -> api.crearDatos(usuario, datos) }
+    }
+
+    private suspend fun aplicarRespuesta(usuario: Usuario, datos: JSONObject): Long {
+        val id = datos.getLong("idRemoto")
+        api.responder(usuario, id, datos.getString("comentario"))
+        return id
     }
 
     suspend fun descartarError(usuarioId: Int, idEnPantalla: Long) {

@@ -48,6 +48,27 @@ internal interface RespaldoDao {
     @Query("SELECT * FROM envios_pendientes WHERE id = :id")
     suspend fun obtener(id: Long): EnvioPendiente?
 
+    @Query("SELECT * FROM envios_pendientes WHERE usuarioId = :usuarioId AND tipo = :tipo ORDER BY id DESC LIMIT 1")
+    suspend fun ultimoEnvio(usuarioId: Int, tipo: String): EnvioPendiente?
+
+    @Query("SELECT * FROM envios_pendientes WHERE usuarioId = :usuarioId AND tipo IN (:tipos) AND error IS NOT NULL ORDER BY id DESC LIMIT 1")
+    suspend fun ultimoError(usuarioId: Int, tipos: List<String>): EnvioPendiente?
+
+    @Query("DELETE FROM envios_pendientes WHERE id = :id")
+    suspend fun eliminar(id: Long): Int
+
+    @Query("UPDATE envios_pendientes SET remotoId = :remotoId, datos = '{}' WHERE id = :id")
+    suspend fun confirmarRegistro(id: Long, remotoId: Long): Int
+
+    @Query("SELECT DISTINCT usuarioId FROM envios_pendientes WHERE remotoId IS NULL AND error IS NULL")
+    suspend fun usuariosConEnviosPendientes(): List<Int>
+
+    @Query(
+        """SELECT EXISTS(SELECT 1 FROM envios_pendientes e JOIN usuarios u ON u.id = e.usuarioId
+            WHERE e.remotoId IS NULL AND e.error IS NULL AND (e.tipo = 'registro' OR u.remotoId IS NOT NULL))"""
+    )
+    suspend fun quedanEnviosProcesables(): Boolean
+
     @Query("UPDATE envios_pendientes SET remotoId = :remotoId WHERE id = :id")
     suspend fun confirmar(id: Long, remotoId: Long): Int
 

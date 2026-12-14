@@ -373,7 +373,8 @@ private fun ReservaTarjeta(
 
             if (reserva.pendienteEnvio) {
                 Text(
-                    text = "Guardada en el dispositivo. Se enviará al recuperar conexión; todavía no bloquea el horario.",
+                    text = if (mostrarAccionesAdministrativas) "Decisión guardada en el dispositivo, pendiente de confirmación."
+                        else "Guardada en el dispositivo. Se enviará al recuperar conexión; todavía no bloquea el horario.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colores.textoSecundario
                 )
@@ -381,8 +382,10 @@ private fun ReservaTarjeta(
 
             reserva.errorEnvio?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { onDescartarError(reserva) }) {
-                    Text("Descartar solicitud no enviada", color = colores.acento)
+                if (!mostrarAccionesAdministrativas) {
+                    TextButton(onClick = { onDescartarError(reserva) }) {
+                        Text("Descartar solicitud no enviada", color = colores.acento)
+                    }
                 }
             }
 

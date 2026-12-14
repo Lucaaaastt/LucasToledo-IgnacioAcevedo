@@ -33,12 +33,13 @@ internal class ReservasCompartidas(
     private val room = ReservaRepository(database)
     private val dao = database.respaldoDao()
     private val respaldo = RespaldoRemoto(database, TIPO_RESERVAS)
+    private val decisiones = RespaldoRemoto(database, TIPO_DECISION_RESERVA)
     val avisoConexion = MutableStateFlow<String?>(null)
     val actualizando = MutableStateFlow(false)
 
     fun obtenerPorUsuario(usuarioId: Int): Flow<List<Reserva>> = flow {
         val usuario = obtenerUsuario(usuarioId)
-        if (usuario.remotoId == null) emitAll(room.obtenerPorUsuario(usuarioId))
+        if (usuario.remotoId == null && dao.ultimoEnvio(usuario.id, TIPO_REGISTRO) == null) emitAll(room.obtenerPorUsuario(usuarioId))
         else emitAll(observar(usuario, false).map { lista -> lista.map { it.reserva } })
     }
 
@@ -53,9 +54,16 @@ internal class ReservasCompartidas(
         val alcance = if (administrador) "reservas-admin" else TIPO_RESERVAS
         val locales = if (administrador) room.obtenerPendientes(usuario.id)
             else room.obtenerPorUsuario(usuario.id).map { lista -> lista.map { ReservaConSolicitante(it, usuario.nombre) } }
-        return combine(locales, dao.observarCopia(usuario.id, alcance), dao.observarEnvios(usuario.id, TIPO_RESERVAS),
+        val tipoEnvio = if (administrador) TIPO_DECISION_RESERVA else TIPO_RESERVAS
+        return combine(locales, dao.observarCopia(usuario.id, alcance), dao.observarEnvios(usuario.id, tipoEnvio),
             actualizar(usuario, administrador, alcance)) { anteriores, copia, envios, _ ->
-            val remotas = api.leerListado(usuario, copia.comoJson())
+            val decisionesGuardadas = if (administrador) envios.associateBy { JSONObject(it.datos).getLong("idRemoto") } else emptyMap()
+            val remotas = api.leerListado(usuario, copia.comoJson()).map { item ->
+                val envio = decisionesGuardadas[-item.reserva.id]
+                if (envio == null) item else item.copy(reserva = item.reserva.copy(
+                    pendienteEnvio = envio.error == null, errorEnvio = envio.error
+                ))
+            }
             val nuevas = if (administrador) emptyList() else envios.filter { envio ->
                 envio.remotoId == null || remotas.none { it.reserva.id == -envio.remotoId }
             }.map { ReservaConSolicitante(it.aReserva(usuario.id), usuario.nombre) }
@@ -69,7 +77,9 @@ internal class ReservasCompartidas(
             actualizando.value = true
             try {
                 sincronizar(usuario.id)
-                val datos = api.obtenerListado(usuario, administrador)
+                val cuenta = obtenerUsuario(usuario.id)
+                if (cuenta.remotoId == null) throw ErrorReservaRemota(mensaje = "La cuenta está pendiente de registro.", servicioInaccesible = true)
+                val datos = api.obtenerListado(cuenta, administrador)
                 api.leerListado(usuario, datos) // Solo reemplazar la copia si la respuesta es válida.
                 respaldo.guardarCopia(usuario.id, alcance, datos)
                 avisoConexion.value = null
@@ -87,7 +97,8 @@ internal class ReservasCompartidas(
 
     suspend fun enviarSolicitud(reserva: Reserva): Long {
         val usuario = obtenerUsuario(reserva.usuarioId)
-        if (usuario.remotoId == null) return room.enviarSolicitud(reserva)
+        require(usuario.rol != ADMIN_PENDIENTE) { "Primero debe validarse tu cuenta de administrador." }
+        if (usuario.remotoId == null && dao.ultimoEnvio(usuario.id, TIPO_REGISTRO) == null) return room.enviarSolicitud(reserva)
         require(reserva.id == 0L && reserva.horaTermino.isAfter(reserva.horaInicio)) { "El horario no es válido." }
         require(!LocalDateTime.of(reserva.fecha, reserva.horaInicio).isBefore(LocalDateTime.now(ZoneId.of("America/Santiago")))) {
             "El inicio de la reserva no puede estar en el pasado."
@@ -96,24 +107,43 @@ internal class ReservasCompartidas(
         val datos = JSONObject().put("espacioId", reserva.espacioId).put("fecha", reserva.fecha.toString())
             .put("horaInicio", reserva.horaInicio.toString()).put("horaTermino", reserva.horaTermino.toString())
             .put("motivo", reserva.motivo.trim())
-        val envio = respaldo.enviarNuevo(usuario, datos) { api.crearDatos(usuario, it) }
+        val envio = if (usuario.remotoId == null || !api.puedeEnviar()) {
+            val id = respaldo.encolar(usuario.id, datos)
+            api.programarEnvios()
+            checkNotNull(dao.obtener(id))
+        } else respaldo.enviarNuevo(usuario, datos, api::programarEnvios) { api.crearDatos(usuario, it) }
         envio.error?.let { throw ErrorReservaRemota(mensaje = it) }
         return envio.idEnPantalla
     }
 
     suspend fun sincronizar(usuarioId: Int) {
         val usuario = obtenerUsuario(usuarioId)
-        if (usuario.remotoId == null || usuario.rol != "SOLICITANTE") return
-        respaldo.sincronizar(usuario) { datos -> api.crearDatos(usuario, datos) }
+        if (usuario.remotoId == null || !api.puedeEnviar()) return
+        if (usuario.rol == "ADMIN") decisiones.sincronizarAcciones(usuario) { aplicarDecision(usuario, it) }
+        if (usuario.rol == "SOLICITANTE") respaldo.sincronizar(usuario) { datos -> api.crearDatos(usuario, datos) }
     }
 
     suspend fun descartarError(usuarioId: Int, idEnPantalla: Long) {
         dao.descartarError(Long.MAX_VALUE - idEnPantalla, usuarioId)
     }
 
-    suspend fun resolverSolicitud(usuarioId: Int, reservaId: Long, estado: EstadoReserva) {
-        if (reservaId > 0) room.resolverSolicitud(usuarioId, reservaId, estado)
-        else api.decidir(obtenerUsuario(usuarioId), -reservaId, estado)
+    suspend fun resolverSolicitud(usuarioId: Int, reservaId: Long, estado: EstadoReserva): Boolean {
+        if (reservaId > 0) {
+            room.resolverSolicitud(usuarioId, reservaId, estado)
+            return true
+        }
+        val usuario = obtenerUsuario(usuarioId)
+        require(usuario.rol == "ADMIN" && usuario.remotoId != null) { "Se requiere un administrador validado." }
+        return decisiones.enviarAccion(usuario, -reservaId, JSONObject().put("estado", estado.name),
+            api.puedeEnviar(), api::programarEnvios) {
+            aplicarDecision(usuario, it)
+        }
+    }
+
+    private suspend fun aplicarDecision(usuario: Usuario, datos: JSONObject): Long {
+        val id = datos.getLong("idRemoto")
+        api.decidir(usuario, id, EstadoReserva.valueOf(datos.getString("estado")))
+        return id
     }
 
     private suspend fun obtenerUsuario(id: Int): Usuario =

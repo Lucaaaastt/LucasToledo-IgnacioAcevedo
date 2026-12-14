@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 class MisReservasViewModel private constructor(
     resumenes: Flow<List<ReservaResumen>>,
     mensajeError: String,
-    private val resolverSolicitud: (suspend (Long, EstadoReserva) -> Unit)? = null,
+    private val resolverSolicitud: (suspend (Long, EstadoReserva) -> Boolean)? = null,
     private val decisionGuardada: (ReservaResumen, EstadoReserva) -> Unit = { _, _ -> },
     avisoConexion: Flow<String?> = flowOf(null),
     private val descartar: (suspend (Long) -> Unit)? = null
@@ -41,7 +41,7 @@ class MisReservasViewModel private constructor(
             reservas: Flow<List<ReservaConSolicitante>>,
             decisionGuardada: (ReservaResumen, EstadoReserva) -> Unit = { _, _ -> },
             avisoConexion: Flow<String?> = flowOf(null),
-            resolverSolicitud: suspend (Long, EstadoReserva) -> Unit
+            resolverSolicitud: suspend (Long, EstadoReserva) -> Boolean
         ) = MisReservasViewModel(
             reservas.map { lista ->
                 lista.map { it.reserva.aResumenReserva().copy(solicitanteNombre = it.solicitanteNombre) }
@@ -108,20 +108,24 @@ class MisReservasViewModel private constructor(
         decision.value = accion.copy(guardando = true, error = null)
         viewModelScope.launch {
             try {
-                resolver(reservaId, destino)
+                val confirmada = resolver(reservaId, destino)
                 decision.value = EstadoDecisionReserva(
-                    mensaje = if (destino == EstadoReserva.APROBADA) {
+                    mensaje = if (!confirmada) {
+                        "Decisión guardada. Se enviará al recuperar conexión."
+                    } else if (destino == EstadoReserva.APROBADA) {
                         "Solicitud aprobada. El horario permanece ocupado."
                     } else {
                         "Solicitud rechazada. Se liberó el horario de esta solicitud."
                     }
                 )
-                runCatching { decisionGuardada(reserva, destino) }
+                if (confirmada) runCatching { decisionGuardada(reserva, destino) }
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
             } catch (_: ReservaNoDisponibleException) {
                 decision.value = accion.copy(error = "Hay otra solicitud o reserva que ocupa ese horario. Revisa las solicitudes antes de aprobar.")
             } catch (error: ErrorReservaRemota) {
+                decision.value = accion.copy(error = error.message)
+            } catch (error: IllegalStateException) {
                 decision.value = accion.copy(error = error.message)
             } catch (_: Exception) {
                 decision.value = accion.copy(error = "No se pudo guardar la decisión. Verifica tu sesión y que la solicitud siga pendiente.")

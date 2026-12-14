@@ -107,8 +107,9 @@ class ReporteViewModel(
             _mensajeError.value = null
             _mensajeExito.value = null
             try {
-                repository.responderReporte(administradorId, reporteId, comentario)
-                _mensajeExito.value = "Respuesta enviada y reporte marcado como revisado."
+                val confirmada = repository.responderReporte(administradorId, reporteId, comentario)
+                _mensajeExito.value = if (confirmada) "Respuesta enviada y reporte marcado como revisado."
+                    else "Respuesta guardada. Se enviará al recuperar conexión."
                 cargarTodosLosReportes(administradorId)
             } catch (cancelacion: CancellationException) {
                 throw cancelacion

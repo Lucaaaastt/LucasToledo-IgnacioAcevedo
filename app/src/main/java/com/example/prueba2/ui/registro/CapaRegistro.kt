@@ -43,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.prueba2.data.remote.ErrorUsuarios
 import com.example.prueba2.data.remote.UsuariosApi
+import com.example.prueba2.data.local.AppDatabase
+import com.example.prueba2.data.repository.RegistroPendiente
 import com.example.prueba2.ui.login.MainActivity
 import kotlinx.coroutines.launch
 
@@ -55,7 +57,7 @@ class CapaRegistro: ComponentActivity() {
 
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
-            val api = remember { UsuariosApi(context = context.applicationContext) }
+            val registro = remember { RegistroPendiente(AppDatabase.getDatabase(context), UsuariosApi(context = context.applicationContext)) }
             var isPasswordVisible by remember { mutableStateOf(false) }
 
             var nombre by remember { mutableStateOf("") }
@@ -251,8 +253,9 @@ class CapaRegistro: ComponentActivity() {
                                 val passwordIngresada = password
                                 scope.launch {
                                     try {
-                                        api.registrar(nombreIngresado, correoIngresado, passwordIngresada)
-                                        Toast.makeText(context, "REGISTRO EXITOSO!", Toast.LENGTH_SHORT).show()
+                                        val confirmado = registro.crear(nombreIngresado, correoIngresado, passwordIngresada)
+                                        val mensaje = if (confirmado) "Cuenta creada." else "Cuenta guardada. Puedes entrar sin internet."
+                                        Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
                                         startActivity(Intent(this@CapaRegistro, MainActivity::class.java))
                                         finish()
                                     } catch (error: ErrorUsuarios) {

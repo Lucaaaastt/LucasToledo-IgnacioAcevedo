@@ -793,6 +793,7 @@ private fun TarjetaReporteAdmin(
 
             OutlinedButton(
                 onClick = alResponder,
+                enabled = !reporte.pendienteEnvio,
                 border = BorderStroke(1.5.dp, VerdePetroleo),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = VerdePetroleo),
                 modifier = Modifier
@@ -801,8 +802,13 @@ private fun TarjetaReporteAdmin(
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text(if (esRevisado) "Editar respuesta" else "Responder y marcar revisado")
+                Text(when {
+                    reporte.pendienteEnvio -> "Respuesta pendiente de envío"
+                    esRevisado -> "Editar respuesta"
+                    else -> "Responder y marcar revisado"
+                })
             }
+            reporte.errorEnvio?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }
 }

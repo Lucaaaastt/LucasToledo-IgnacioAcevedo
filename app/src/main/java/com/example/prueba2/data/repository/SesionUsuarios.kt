@@ -19,11 +19,15 @@ internal class SesionUsuarios(
         val correoLimpio = correo.trim()
         val usuarios = database.usuarioDao()
         try {
+            val local = usuarios.login(correoLimpio, password)
+            if (local != null && local.remotoId == null && database.respaldoDao().ultimoEnvio(local.id, TIPO_REGISTRO) != null) {
+                return usuarios.obtenerPorId(local.id) ?: local
+            }
             val perfil = try {
                 api.login(correoLimpio, password)
             } catch (error: ErrorUsuarios) {
                 if (!error.servicioInaccesible) throw error
-                return usuarios.login(correoLimpio, password) ?: throw error
+                return local ?: throw error
             }
 
             return database.withTransaction {
