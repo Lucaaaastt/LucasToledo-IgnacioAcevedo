@@ -2,6 +2,7 @@ package com.example.prueba2.data.remote
 
 import com.example.prueba2.BuildConfig
 import android.content.Context
+import com.example.prueba2.data.repository.programarSincronizacion
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.HttpURLConnection
@@ -19,10 +20,12 @@ internal class ErrorUsuarios(
 
 internal data class PerfilUsuario(val id: Int, val nombre: String, val rol: String)
 
+// Registro e inicio de sesión van a /api/usuarios en ms-usuarios.
 internal class UsuariosApi(
     private val baseUrl: String = BuildConfig.USUARIOS_API_URL,
     private val context: Context? = null
 ) {
+    fun programarEnvios() { context?.programarSincronizacion() }
 
     suspend fun registrar(nombre: String, correo: String, password: String, codigo: String? = null) {
         val datos = JSONObject().put("nombre", nombre.trim()).put("correo", correo.trim())

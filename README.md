@@ -67,7 +67,7 @@ Las cuentas conectadas al backend guardan sus nuevos registros, reservas y repor
 
 La app usa `https://marcelapaz-usuarios.onrender.com` por defecto. Registra un solicitante o un administrador e inicia sesión. Para registrar un administrador, ingresa el código configurado en `CODIGO_REGISTRO_ADMIN` en el servicio.
 
-El registro requiere conexión. Si el servicio no está disponible, el login puede usar una cuenta ya guardada en ese dispositivo. Cuando el servidor rechaza las credenciales, Android muestra el error. Las cuentas conectadas usan reservas compartidas; las anteriores de Room se conservan. Si una cuenta de Room anterior a la integración todavía no existe en el servidor, registra el mismo correo y contraseña e inicia sesión para vincularla sin perder sus reservas locales.
+Si el servicio no está disponible, Android guarda el registro en Room. Un solicitante puede iniciar sesión con esa cuenta en el mismo dispositivo y guardar reservas y reportes pendientes. Una solicitud de administrador queda sin permisos administrativos hasta que el servidor valide el código. Si el servidor rechaza el registro, la cuenta y sus datos permanecen en el dispositivo. Una cuenta creada en otro dispositivo requiere una primera autenticación con conexión.
 
 ## Catálogo de espacios
 
@@ -89,7 +89,7 @@ En un teléfono por USB, ejecuta `adb reverse tcp:8081 tcp:8081` y `adb reverse 
 
 Las cuentas vinculadas al servidor crean y consultan sus solicitudes en
 `ms-espacios-reservas`. El administrador puede verlas y decidir desde otro teléfono.
-Las solicitudes nuevas se guardan primero en Room. Si el servicio está caído quedan pendientes de envío; el servidor valida los cruces cuando vuelven a enviarse. Aprobar o rechazar reservas compartidas requiere conexión. Las reservas anteriores
+Las solicitudes nuevas se guardan primero en Room. Si el servicio está caído quedan pendientes de envío y el servidor valida los cruces al recibirlas. Un administrador validado puede guardar una decisión sobre una reserva compartida disponible en su copia local. Las reservas anteriores
 de Room se conservan y siguen siendo locales. Las cuentas solo locales mantienen su
 flujo anterior.
 
@@ -121,9 +121,9 @@ Con un emulador conectado, `bash ./gradlew :app:connectedDebugAndroidTest` ejecu
 
 - **Consulta:** se guarda en Room la última respuesta válida de reservas y reportes de cada cuenta. Al fallar el backend, se conserva esa copia y se muestra el aviso de conexión. Las copias de solicitante y administrador se guardan por separado.
 - **Creación:** las solicitudes y los reportes nuevos de cuentas vinculadas se guardan primero en una cola persistente. Las fotos del reporte también quedan incluidas en la cola.
-- **Reconexión:** con una pantalla de la cuenta abierta, se intenta enviar la cola cada cinco segundos. Si se cierra la app, los pendientes permanecen en Room y se reanudan al abrirla. No se ejecuta un servicio permanente en segundo plano.
+- **Reconexión:** Android programa un trabajo con requisito de red cuando quedan envíos en Room. Con una pantalla abierta se reintenta también desde la app. El registro de la cuenta se sincroniza antes de enviar sus reservas y reportes.
 - **Horarios:** una solicitud pendiente de envío todavía no ocupa el espacio en el servidor. Si al sincronizar el horario está ocupado o la fecha ya pasó, aparece el error y se puede descartar la solicitud para crear otra.
-- **Decisiones:** la aprobación, el rechazo y la respuesta del administrador se confirman en el backend; no se encolan offline.
+- **Decisiones:** las aprobaciones, rechazos y respuestas de un administrador validado pueden quedar pendientes. Solo se confirman cuando el backend las acepta.
 - **Reintentos:** cada envío conserva un identificador UUID. El backend devuelve el registro ya creado si perdió la respuesta anterior, evitando duplicados. Es necesario ejecutar también la versión actualizada del backend.
 
 La versión 7 de Room agrega la copia y la cola sin borrar los datos anteriores. En el backend, `V4__identificar_envios_offline.sql` identifica los reintentos en reservas y reportes; no cambia usuarios ni contraseñas.

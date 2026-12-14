@@ -10,6 +10,7 @@ enum class EstadoReporte {
     REVISADO
 }
 
+/** Entidad de Room y modelo de pantalla. Los campos de envío indican el estado de la cola local. */
 @Entity(tableName = "reportes_incidencia")
 data class ReporteIncidencia(
     @PrimaryKey(autoGenerate = true)

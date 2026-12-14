@@ -1,21 +1,22 @@
 package com.example.prueba2.ui.reservas
 
+import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
-import com.example.prueba2.utils.Notificaciones
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -24,33 +25,37 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.prueba2.data.local.EstadoReserva
+import com.example.prueba2.ui.theme.ColoresApp
+import com.example.prueba2.ui.theme.LocalColoresApp
 import com.example.prueba2.ui.theme.Prueba2Theme
+import com.example.prueba2.utils.Notificaciones
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import android.Manifest
 
 // Datos exclusivos de demostración: no se guardan en Room ni pertenecen a un usuario.
 private val reservasDeEjemplo = listOf(
@@ -76,7 +81,6 @@ private val reservasDeEjemplo = listOf(
 private val formatoFecha = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-CL"))
 private val formatoHora = DateTimeFormatter.ofPattern("HH:mm")
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MisReservasPantalla(
     reservas: List<ReservaResumen>,
@@ -98,6 +102,8 @@ fun MisReservasPantalla(
     onAgregarAlCalendario: (ReservaResumen) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val colores = LocalColoresApp.current
+
     // PARA PEDIR PERMISO POR NOTIFIACIONES
     val launcherPermiso = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -112,76 +118,107 @@ fun MisReservasPantalla(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(titulo) },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver al menú")
-                    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                IconButton(onClick = onVolver) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Volver al menú",
+                        tint = colores.acento
+                    )
                 }
-            )
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
                 Text(
-                    text = descripcion,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = titulo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colores.acento
                 )
             }
 
-            decision.mensaje?.let { mensaje ->
-                item { Text(mensaje, color = MaterialTheme.colorScheme.primary) }
-            }
+            Text(
+                text = descripcion,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colores.textoSecundario
+            )
+        }
 
-            if (cargando) {
-                item {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        Text("Cargando solicitudes…")
-                    }
-                }
-            }
+        decision.mensaje?.let { mensaje ->
             item {
-                TextButton(onClick = onReintentar, enabled = !actualizando && !decision.guardando) {
-                    Text(if (actualizando) "Actualizando…" else if (avisoConexion != null || errorCarga != null) "Reintentar conexión y envíos" else "Actualizar reservas")
+                Text(
+                    text = mensaje,
+                    color = colores.acento,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        if (cargando) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        color = colores.acento,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text("Cargando solicitudes…", color = colores.textoPrincipal)
                 }
             }
-            avisoConexion?.let { aviso -> item { Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-            errorCarga?.let { mensaje ->
-                item { Text(mensaje, color = MaterialTheme.colorScheme.error) }
+        }
+
+        item {
+            TextButton(
+                onClick = onReintentar,
+                enabled = !actualizando && !decision.guardando
+            ) {
+                Text(
+                    text = if (actualizando) "Actualizando…"
+                    else if (avisoConexion != null || errorCarga != null) "Reintentar conexión y envíos"
+                    else "Actualizar reservas",
+                    color = colores.acento
+                )
             }
-            if (!cargando && !actualizando && errorCarga == null && reservas.isEmpty()) {
-                item {
-                    Text(
-                        text = if (avisoConexion == null) mensajeVacio else "No hay una copia guardada disponible. Reintenta la conexión para consultar las reservas.",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
-                }
-            } else {
-                items(reservas, key = { it.id }) { reserva ->
-                    ReservaTarjeta(
-                        reserva = reserva,
-                        mostrarAccionesAdministrativas = mostrarAccionesAdministrativas,
-                        accionesHabilitadas = !decision.guardando,
-                        onSolicitarDecision = onSolicitarDecision,
-                        onDescartarError = onDescartarError,
-                        onAgregarAlCalendario = onAgregarAlCalendario
-                    )
-                }
+        }
+
+        avisoConexion?.let { aviso ->
+            item { Text(aviso, color = colores.textoSecundario) }
+        }
+
+        errorCarga?.let { mensaje ->
+            item { Text(mensaje, color = MaterialTheme.colorScheme.error) }
+        }
+
+        if (!cargando && !actualizando && errorCarga == null && reservas.isEmpty()) {
+            item {
+                Text(
+                    text = if (avisoConexion == null) mensajeVacio
+                    else "No hay una copia guardada disponible. Reintenta la conexión para consultar las reservas.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colores.textoPrincipal,
+                    modifier = Modifier.padding(vertical = 24.dp)
+                )
+            }
+        } else {
+            items(reservas, key = { it.id }) { reserva ->
+                ReservaTarjeta(
+                    reserva = reserva,
+                    colores = colores,
+                    mostrarAccionesAdministrativas = mostrarAccionesAdministrativas,
+                    accionesHabilitadas = !decision.guardando,
+                    onSolicitarDecision = onSolicitarDecision,
+                    onDescartarError = onDescartarError,
+                    onAgregarAlCalendario = onAgregarAlCalendario
+                )
             }
         }
     }
@@ -192,20 +229,44 @@ fun MisReservasPantalla(
         val aprobar = destino == EstadoReserva.APROBADA
         AlertDialog(
             onDismissRequest = onCancelarDecision,
-            title = { Text(if (aprobar) "Aprobar solicitud" else "Rechazar solicitud") },
+            containerColor = colores.superficie,
+            title = {
+                Text(
+                    text = if (aprobar) "Aprobar solicitud" else "Rechazar solicitud",
+                    color = colores.acento
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(seleccionada.espacio)
-                    Text(seleccionada.fecha.format(formatoFecha))
-                    Text("${seleccionada.horaInicio.format(formatoHora)} – ${seleccionada.horaTermino.format(formatoHora)}")
                     Text(
-                        if (aprobar) "La reserva quedará aprobada y mantendrá ocupado el horario."
-                        else "La solicitud quedará rechazada y dejará de ocupar este horario."
+                        text = seleccionada.espacio,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colores.textoPrincipal
                     )
-                    decision.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text(seleccionada.fecha.format(formatoFecha), color = colores.textoPrincipal)
+                    Text(
+                        text = "${seleccionada.horaInicio.format(formatoHora)} – ${seleccionada.horaTermino.format(formatoHora)}",
+                        color = colores.textoPrincipal
+                    )
+                    Text(
+                        text = if (aprobar) "La reserva quedará aprobada y mantendrá ocupado el horario."
+                        else "La solicitud quedará rechazada y dejará de ocupar este horario.",
+                        color = colores.textoSecundario
+                    )
+                    decision.error?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
                     if (decision.guardando) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        Text("Guardando decisión…")
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = colores.acento,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Text("Guardando decisión…", color = colores.textoPrincipal)
+                        }
                     }
                 }
             },
@@ -214,11 +275,19 @@ fun MisReservasPantalla(
                     onClick = onConfirmarDecision,
                     enabled = !decision.guardando
                 ) {
-                    Text(if (aprobar) "Aprobar" else "Rechazar")
+                    Text(
+                        text = if (aprobar) "Aprobar" else "Rechazar",
+                        color = if (aprobar) colores.acento else MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = onCancelarDecision, enabled = !decision.guardando) { Text("Cancelar") }
+                TextButton(
+                    onClick = onCancelarDecision,
+                    enabled = !decision.guardando
+                ) {
+                    Text("Cancelar", color = colores.acento)
+                }
             }
         )
     }
@@ -227,35 +296,50 @@ fun MisReservasPantalla(
 @Composable
 private fun ReservaTarjeta(
     reserva: ReservaResumen,
+    colores: ColoresApp,
     mostrarAccionesAdministrativas: Boolean,
     accionesHabilitadas: Boolean,
     onSolicitarDecision: (ReservaResumen, EstadoReserva) -> Unit,
     onAgregarAlCalendario: (ReservaResumen) -> Unit,
     onDescartarError: (ReservaResumen) -> Unit
 ) {
+    val (badgeFondo, badgeContenido) = when (reserva.estado) {
+        EstadoReserva.APROBADA -> colores.acentoSuave to colores.acento
+        EstadoReserva.RECHAZADA -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        EstadoReserva.PENDIENTE -> colores.bloqueSecundario to colores.textoSecundario
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, colores.borde),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = colores.superficie
         )
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(reserva.espacio, style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = reserva.espacio,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colores.textoPrincipal
+            )
 
             reserva.solicitanteNombre?.let { nombre ->
-                Text("Solicitante: $nombre", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = "Solicitante: $nombre",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colores.textoPrincipal
+                )
             }
 
             Surface(
-                color = when (reserva.estado) {
-                    EstadoReserva.APROBADA -> MaterialTheme.colorScheme.secondaryContainer
-                    EstadoReserva.RECHAZADA -> MaterialTheme.colorScheme.errorContainer
-                    EstadoReserva.PENDIENTE -> MaterialTheme.colorScheme.tertiaryContainer
-                },
-                shape = MaterialTheme.shapes.large
+                color = badgeFondo,
+                contentColor = badgeContenido,
+                shape = RoundedCornerShape(50)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -263,7 +347,7 @@ private fun ReservaTarjeta(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        when (reserva.estado) {
+                        imageVector = when (reserva.estado) {
                             EstadoReserva.APROBADA -> Icons.Default.Check
                             EstadoReserva.RECHAZADA -> Icons.Default.Close
                             EstadoReserva.PENDIENTE -> Icons.Default.Schedule
@@ -272,7 +356,7 @@ private fun ReservaTarjeta(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        when (reserva.estado) {
+                        text = when (reserva.estado) {
                             EstadoReserva.APROBADA -> "Aprobada"
                             EstadoReserva.RECHAZADA -> "Rechazada"
                             EstadoReserva.PENDIENTE -> when {
@@ -281,37 +365,60 @@ private fun ReservaTarjeta(
                                 else -> "Pendiente de aprobación"
                             }
                         },
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
 
-            if (reserva.pendienteEnvio) Text("Guardada en el dispositivo. Se enviará al recuperar conexión; todavía no bloquea el horario.")
-            reserva.errorEnvio?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { onDescartarError(reserva) }) { Text("Descartar solicitud no enviada") }
+            if (reserva.pendienteEnvio) {
+                Text(
+                    text = if (mostrarAccionesAdministrativas) "Decisión guardada en el dispositivo, pendiente de confirmación."
+                        else "Guardada en el dispositivo. Se enviará al recuperar conexión; todavía no bloquea el horario.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colores.textoSecundario
+                )
             }
-            ReservaDato(Icons.Default.DateRange, reserva.fecha.format(formatoFecha))
+
+            reserva.errorEnvio?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (!mostrarAccionesAdministrativas) {
+                    TextButton(onClick = { onDescartarError(reserva) }) {
+                        Text("Descartar solicitud no enviada", color = colores.acento)
+                    }
+                }
+            }
+
+            ReservaDato(Icons.Default.DateRange, reserva.fecha.format(formatoFecha), colores)
             ReservaDato(
                 Icons.Default.Schedule,
-                "${reserva.horaInicio.format(formatoHora)} – ${reserva.horaTermino.format(formatoHora)}"
+                "${reserva.horaInicio.format(formatoHora)} – ${reserva.horaTermino.format(formatoHora)}",
+                colores
             )
 
-            HorizontalDivider()
+            HorizontalDivider(color = colores.borde)
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Motivo",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colores.textoSecundario
                 )
-                Text(reserva.motivo, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = reserva.motivo,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colores.textoPrincipal
+                )
             }
 
             if (!mostrarAccionesAdministrativas && reserva.estado == EstadoReserva.APROBADA) {
                 OutlinedButton(
                     onClick = { onAgregarAlCalendario(reserva) },
-                    modifier = Modifier.fillMaxWidth()
+                    border = BorderStroke(1.5.dp, colores.acento),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colores.acento),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
                 ) {
                     Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(20.dp))
                     Text("Agregar al calendario", modifier = Modifier.padding(start = 8.dp))
@@ -319,18 +426,28 @@ private fun ReservaTarjeta(
             }
 
             if (mostrarAccionesAdministrativas && reserva.estado == EstadoReserva.PENDIENTE) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { onSolicitarDecision(reserva, EstadoReserva.APROBADA) },
                         enabled = accionesHabilitadas,
-                        modifier = Modifier.fillMaxWidth()
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colores.acento,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
                     ) {
                         Text("Aprobar")
                     }
                     OutlinedButton(
                         onClick = { onSolicitarDecision(reserva, EstadoReserva.RECHAZADA) },
                         enabled = accionesHabilitadas,
-                        modifier = Modifier.fillMaxWidth()
+                        border = BorderStroke(1.5.dp, colores.acento),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colores.acento),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
                     ) {
                         Text("Rechazar")
                     }
@@ -341,7 +458,7 @@ private fun ReservaTarjeta(
 }
 
 @Composable
-private fun ReservaDato(icono: ImageVector, texto: String) {
+private fun ReservaDato(icono: ImageVector, texto: String, colores: ColoresApp) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -349,10 +466,14 @@ private fun ReservaDato(icono: ImageVector, texto: String) {
         Icon(
             imageVector = icono,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = colores.acento,
             modifier = Modifier.size(20.dp)
         )
-        Text(texto, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colores.textoPrincipal
+        )
     }
 }
 

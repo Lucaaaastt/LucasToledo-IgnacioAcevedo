@@ -7,6 +7,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Estas URL terminan en BuildConfig. data/remote las usa como base de las llamadas HTTP.
 val urlUsuarios = providers.gradleProperty("usuariosApiUrl")
     .orElse("https://marcelapaz-usuarios.onrender.com")
 val urlEspacios = providers.gradleProperty("espaciosApiUrl")

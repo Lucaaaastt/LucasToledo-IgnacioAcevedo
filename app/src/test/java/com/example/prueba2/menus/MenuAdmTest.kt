@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -37,9 +38,9 @@ class MenuAdmTest {
 
         ActivityScenario.launch<MenuADM>(intent).use { scenario ->
             composeTestRule.onNodeWithText("Marcela Paz").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Hola, Lucas").assertIsDisplayed()
+            composeTestRule.onNodeWithText("¡Hola, Lucas!").assertIsDisplayed()
 
-            composeTestRule.onNodeWithText("Revisar Solicitudes").performClick()
+            composeTestRule.onNodeWithContentDescription("Revisar solicitudes").performClick()
             scenario.onActivity { activity ->
                 val siguiente = shadowOf(activity).nextStartedActivity
                 assertEquals(MisReservas::class.java.name, siguiente.component?.className)
@@ -57,8 +58,9 @@ class MenuAdmTest {
         }
 
         ActivityScenario.launch<MenuADM>(intent).use { scenario ->
-            composeTestRule.onNodeWithText("Hola, ADMIN").assertIsDisplayed()
+            composeTestRule.onNodeWithText("¡Hola, ADMIN!").assertIsDisplayed()
 
+            composeTestRule.onNodeWithContentDescription("Menú de Administrador").performClick()
             composeTestRule.onNodeWithText("Cerrar sesión").performClick()
             composeTestRule.onNodeWithText("¿Estás seguro de que deseas salir?").assertIsDisplayed()
             composeTestRule.onNodeWithText("Aceptar").performClick()

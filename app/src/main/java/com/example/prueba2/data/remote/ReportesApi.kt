@@ -1,6 +1,7 @@
 package com.example.prueba2.data.remote
 
 import android.content.Context
+import com.example.prueba2.data.repository.programarSincronizacion
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -22,10 +23,16 @@ import org.json.JSONObject
 
 internal class ErrorReporteRemoto(mensaje: String, val servicioInaccesible: Boolean = false) : Exception(mensaje)
 
+/**
+ * Cliente de /api/reportes, implementada por ReporteController en ms-espacios-reservas.
+ * El JSON transporta la incidencia y, cuando corresponde, la evidencia JPEG en Base64.
+ */
 internal class ReportesApi(
     private val context: Context,
     private val baseUrl: String = BuildConfig.ESPACIOS_API_URL
 ) {
+    fun programarEnvios() { context.programarSincronizacion() }
+    fun puedeEnviar(): Boolean = context.tieneConexionPara(baseUrl)
     suspend fun preparar(reporte: ReporteIncidencia): JSONObject = withContext(Dispatchers.IO) {
         JSONObject().put("espacioId", reporte.espacioId).put("descripcion", reporte.descripcion.trim()).also { datos ->
             fotoBase64(reporte.fotoUri)?.let { datos.put("fotoBase64", it) }
@@ -37,6 +44,7 @@ internal class ReportesApi(
     suspend fun crearDatos(usuario: Usuario, datos: JSONObject): Long =
         JSONObject(enviar(usuario, "POST", "", 201, datos)).getLong("id")
 
+    // El administrador usa GET /api/reportes y el solicitante usa GET /api/reportes/mios.
     suspend fun obtenerListado(usuario: Usuario, todos: Boolean): String =
         enviar(usuario, "GET", if (todos) "" else "/mios", 200)
 
@@ -90,7 +98,7 @@ internal class ReportesApi(
 
     private suspend fun enviar(usuario: Usuario, metodo: String, ruta: String, esperado: Int, datos: JSONObject? = null): String =
         withContext(Dispatchers.IO) {
-            if (!context.tieneConexionPara(baseUrl)) {
+            if (!puedeEnviar()) {
                 throw ErrorReporteRemoto("Sin conexión a internet.", servicioInaccesible = true)
             }
             if (baseUrl.isBlank()) throw ErrorReporteRemoto("Configura el servicio de espacios y reportes.")
@@ -101,6 +109,7 @@ internal class ReportesApi(
                     conexion.instanceFollowRedirects = false
                     conexion.connectTimeout = 5_000
                     conexion.readTimeout = TIEMPO_LECTURA_SERVIDOR_MS
+                    // El backend valida las credenciales con ms-usuarios antes de aplicar el rol.
                     val credenciales = "${usuario.correo}:${usuario.password}".toByteArray(Charsets.UTF_8)
                     conexion.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credenciales, Base64.NO_WRAP))
                     conexion.setRequestProperty("Accept", "application/json")

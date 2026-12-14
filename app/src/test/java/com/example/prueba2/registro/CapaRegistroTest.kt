@@ -27,7 +27,7 @@ class CapaRegistroTest {
     @Test
     fun registroUsuario_camposVacios_muestraErroresYToastDeValidacion() {
         ActivityScenario.launch(CapaRegistro::class.java).use {
-            composeTestRule.onNodeWithText("REGISTRO").assertIsDisplayed()
+            composeTestRule.onNodeWithText("REGISTRO USUARIOS").assertIsDisplayed()
             composeTestRule.onNodeWithText("Ingresar").performClick()
 
             composeTestRule.onNodeWithText("NOMBRE OBLIGATORIO!").assertIsDisplayed()

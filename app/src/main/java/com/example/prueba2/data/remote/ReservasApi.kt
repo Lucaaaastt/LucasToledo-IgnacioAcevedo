@@ -7,6 +7,7 @@ import com.example.prueba2.data.local.Reserva
 import com.example.prueba2.data.local.ReservaConSolicitante
 import com.example.prueba2.data.local.Usuario
 import android.content.Context
+import com.example.prueba2.data.repository.programarSincronizacion
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.HttpURLConnection
@@ -25,10 +26,13 @@ internal class ErrorReservaRemota(
     val servicioInaccesible: Boolean = false
 ) : Exception(mensaje)
 
+// Las reservas compartidas usan /api/reservas en ms-espacios-reservas.
 internal class ReservasApi(
     private val baseUrl: String = BuildConfig.ESPACIOS_API_URL,
     private val context: Context? = null
 ) {
+    fun programarEnvios() { context?.programarSincronizacion() }
+    fun puedeEnviar(): Boolean = context?.tieneConexionPara(baseUrl) ?: true
     suspend fun crear(usuario: Usuario, reserva: Reserva): Long {
         val datos = JSONObject().put("espacioId", reserva.espacioId)
             .put("fecha", reserva.fecha.toString())
@@ -78,7 +82,7 @@ internal class ReservasApi(
     private suspend fun enviar(
         usuario: Usuario, metodo: String, ruta: String, esperado: Int, datos: JSONObject? = null
     ): String = withContext(Dispatchers.IO) {
-        if (context != null && !context.tieneConexionPara(baseUrl)) {
+        if (!puedeEnviar()) {
             throw ErrorReservaRemota(mensaje = "Sin conexión a internet.", servicioInaccesible = true)
         }
         if (baseUrl.isBlank()) throw ErrorReservaRemota(mensaje = "Configura el servicio de reservas.")

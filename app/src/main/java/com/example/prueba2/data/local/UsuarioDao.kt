@@ -20,6 +20,9 @@ interface UsuarioDao {
     @Update
     suspend fun actualizarUsuario(usuario: Usuario): Int
 
+    @Query("SELECT EXISTS(SELECT 1 FROM usuarios WHERE correo = :correo COLLATE NOCASE)")
+    suspend fun existeCorreo(correo: String): Boolean
+
     @Query("SELECT * FROM usuarios WHERE correo = :correo AND password = :password LIMIT 1")
     suspend fun login(correo: String, password: String): Usuario?
 

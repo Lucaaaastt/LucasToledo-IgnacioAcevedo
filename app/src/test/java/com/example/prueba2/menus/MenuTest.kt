@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.prueba2.ui.login.MainActivity
@@ -39,16 +40,16 @@ class MenuTest {
 
         ActivityScenario.launch<Menu>(intent).use { scenario ->
             composeTestRule.onNodeWithText("Marcela Paz").assertIsDisplayed()
-            composeTestRule.onNodeWithText("Hola, Ignacio").assertIsDisplayed()
+            composeTestRule.onNodeWithText("¡Hola, Ignacio!").assertIsDisplayed()
 
-            composeTestRule.onNodeWithText("Nueva reserva").performClick()
+            composeTestRule.onNodeWithText("Nueva reserva").performScrollTo().performClick()
             scenario.onActivity { activity ->
                 val siguiente = shadowOf(activity).nextStartedActivity
                 assertEquals(NuevaReserva::class.java.name, siguiente.component?.className)
                 assertEquals(7, siguiente.getIntExtra("USER_ID", -1))
             }
 
-            composeTestRule.onNodeWithText("Mis reservas").performClick()
+            composeTestRule.onNodeWithContentDescription("Ir a mis reservas").performScrollTo().performClick()
             scenario.onActivity { activity ->
                 val siguiente = shadowOf(activity).nextStartedActivity
                 assertEquals(MisReservas::class.java.name, siguiente.component?.className)
@@ -66,7 +67,7 @@ class MenuTest {
         }
 
         ActivityScenario.launch<Menu>(intent).use { scenario ->
-            composeTestRule.onNodeWithText("Hola, Solicitante").assertIsDisplayed()
+            composeTestRule.onNodeWithText("¡Hola, Solicitante!").assertIsDisplayed()
 
             composeTestRule.onNodeWithContentDescription("Menú de usuario").performClick()
             composeTestRule.onNodeWithText("Cerrar sesión").performClick()

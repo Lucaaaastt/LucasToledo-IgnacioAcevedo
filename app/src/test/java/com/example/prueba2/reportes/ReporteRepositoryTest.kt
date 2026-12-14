@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** Comprueba consultas, validaciones y permisos del repositorio con Room en memoria. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ReporteRepositoryTest {
